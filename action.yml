@@ -48,6 +48,9 @@ inputs:
   status-report:
     description: Save a one-page status report (a web page and a PDF) with each run, built only from this run's results, for sending to a founder, client or investor. It's saved with the run, private to people with repository access. Name and logo come from .asbuilt/settings.json.
     default: "true"
+  label:
+    description: 'Only when a workflow runs AsBuilt more than once (for example a "buyer" job and a "two-store" job). A short name, like "two-store" (lowercase letters, numbers and dashes), that gives this step its own downloads (asbuilt-evidence-two-store) and its own pull request comment, so the runs don''t overwrite each other. Leave empty for one AsBuilt step.'
+    default: ""
   github-token:
     description: Used only to find the pull request and post the comment.
     default: ${{ github.token }}
@@ -93,6 +96,7 @@ runs:
         INPUT_PLAN: ${{ inputs.plan }}
         INPUT_COMMENT: ${{ inputs.comment }}
         INPUT_STATUS_REPORT: ${{ inputs.status-report }}
+        INPUT_LABEL: ${{ inputs.label }}
         INPUT_TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }}
         INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}
         ASBUILT_VERCEL_BYPASS_SECRET: ${{ inputs.vercel-bypass-secret }}
@@ -111,7 +115,7 @@ runs:
       continue-on-error: true
       uses: actions/upload-artifact@v4
       with:
-        name: asbuilt-evidence
+        name: asbuilt-evidence${{ steps.verify.outputs.artifact-suffix }}
         path: ${{ steps.verify.outputs.results-dir }}
         retention-days: 14
     - name: Save status report
@@ -119,7 +123,7 @@ runs:
       continue-on-error: true
       uses: actions/upload-artifact@v4
       with:
-        name: asbuilt-status-report
+        name: asbuilt-status-report${{ steps.verify.outputs.artifact-suffix }}
         path: |
           ${{ steps.verify.outputs.results-dir }}/status-report.html
           ${{ steps.verify.outputs.results-dir }}/status-report.pdf
@@ -129,8 +133,8 @@ runs:
       if: always() && steps.upload.outcome == 'failure'
       shell: bash
       run: |
-        echo "::warning::Screenshots couldn't be saved to this run (often because the account's Actions artifact storage is full; delete old artifacts or wait for usage to recalculate). The results above are unaffected."
-        printf '\n> **Screenshots weren'\''t saved for this run.** GitHub refused the upload, usually because Actions artifact storage is full. Results are unaffected. Delete old artifacts in your repositories to free space.\n' >> "$GITHUB_STEP_SUMMARY"
+        echo "::warning::Screenshots couldn't be saved to this run. Usually either the account's Actions artifact storage is full (delete old artifacts or wait for usage to recalculate), or another AsBuilt step in this workflow run already saved screenshots under the same name (give each AsBuilt step its own label input). The results above are unaffected."
+        printf '\n> **Screenshots weren'\''t saved for this run.** GitHub refused the upload. Usually either Actions artifact storage is full (delete old artifacts to free space), or another AsBuilt step in this run already used the same name: give each AsBuilt step its own `label`, like `label: two-store`. Results are unaffected.\n' >> "$GITHUB_STEP_SUMMARY"
     - name: Fail on observed mismatch
       if: steps.verify.outputs.mismatch == 'true' && inputs.fail-on-mismatch == 'true'
       shell: bash

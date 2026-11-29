@@ -5,6 +5,10 @@ import type { SetupNeed, ChecklistItem } from "./preflight.ts";
 
 const label = { pass: "Pass", fail: "Fail", not_verified: "Not verified" };
 
+/** The heading, with the run's label when a workflow has several AsBuilt steps. */
+export const heading = (runLabel?: string) =>
+  `## AsBuilt verification${runLabel ? ` · ${runLabel}` : ""}`;
+
 /**
  * Render untrusted text (page observations, criteria that may come from
  * repository-derived plans) so GitHub shows it literally. Inside an inline
@@ -31,6 +35,7 @@ export function commentBody(
     setup?: SetupNeed[];
     checklist?: ChecklistItem[];
     statusReport?: string;
+    label?: string;
   } = {},
 ) {
   if (r.status !== "complete" || r.mode === "sample" || !r.plan.source?.pr)
@@ -47,7 +52,7 @@ export function commentBody(
     : "unknown";
   return [
     ...(options.marker ? [options.marker] : []),
-    "## AsBuilt verification",
+    heading(options.label),
     "",
     `**${counts || "No results"}** across desktop and mobile.`,
     "",
@@ -204,11 +209,12 @@ export function brokenCommentBody(
     marker?: string;
     setup?: SetupNeed[];
     checklist?: ChecklistItem[];
+    label?: string;
   } = {},
 ) {
   return [
     ...(options.marker ? [options.marker] : []),
-    "## AsBuilt verification",
+    heading(options.label),
     "",
     "**Nothing was checked yet.** This is a problem with the check files or setup, not a finding about your app.",
     "",

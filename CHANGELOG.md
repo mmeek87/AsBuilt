@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 (November 29, 2026)
+
+### Run AsBuilt more than once in a workflow
+- New `label` input, like `label: two-store`. Each labeled step gets its own downloads (`asbuilt-evidence-two-store`, `asbuilt-status-report-two-store`), its own results folder and its own pull request comment, headed "AsBuilt verification · two-store". Before, a second AsBuilt step in the same run lost its screenshots, and two runs on one pull request replaced each other's comment.
+- Without a label nothing changes. When an upload is refused, the run now says the likely reason: storage is full, or another AsBuilt step already used the same name.
+
 ## 1.4.0 (November 29, 2026)
 
 ### A status report you can send
