@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 (November 29, 2026)
+
+### Checks don't fall behind new pages
+- **"Your feature map may be out of date."** Every run compares the pages in your code with `.asbuilt/features.json` and lists the ones the map doesn't mention, with pages added by the pull request first, plus a prompt to paste to your assistant. Reads page file names only (Next.js app and pages routers, Remix and React Router, SvelteKit, Nuxt, Astro, plain HTML); it never runs your code.
+- A feature's `where` covers the pages under it (`/orders` covers `/orders/[id]`), except the home page. Pages that aren't features go under the new `notFeatures` list in the map.
+
 ## 1.2.0 (November 26, 2026)
 
 ### Payments with your provider, never a real card

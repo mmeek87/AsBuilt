@@ -49,6 +49,9 @@ export const featureMapSchema = z
       )
       .min(1)
       .max(300),
+    // Pages in the code that aren't features (for example /auth/callback),
+    // so the out-of-date warning doesn't keep listing them.
+    notFeatures: z.array(text(200)).max(300).optional(),
   })
   .strict()
   .superRefine((m, ctx) => {
@@ -63,6 +66,8 @@ export const featureMapSchema = z
 export type FeatureMap = z.infer<typeof featureMapSchema>;
 
 export type Coverage = {
+  /** Pages in the code the map doesn't mention; added ones first. */
+  unmapped?: { path: string; added?: boolean }[];
   total: number;
   checked: number;
   unchecked: { name: string; why?: string; confirmed?: boolean }[];

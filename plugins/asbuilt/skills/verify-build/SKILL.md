@@ -34,7 +34,7 @@ When there's no `.asbuilt/features.json`, or the user asks to "map", "check ever
    ```
 
    `id` and `check` are lowercase-with-hyphens. `check` names the check file (`.asbuilt/<check>.json`) that covers the feature; one check file can cover several features. Use `why` for features AsBuilt can't check (payments, emails, server-only rules) or that are waiting on something (a test account). Keep features the user hasn't confirmed, with `"confirmed": false`; remove one only if the user says it isn't a feature.
-5. **Then draft checks for the features that matter most** (start with 3 to 5: sign-in, the main money or core path, and anything private), following the steps below. On every later pull request, add new features the PR introduces to the map, and say which ones still have no check.
+5. **Then draft checks for the features that matter most** (start with 3 to 5: sign-in, the main money or core path, and anything private), following the steps below. On every later pull request, add new features the PR introduces to the map, and say which ones still have no check. The Action also compares the pages in the code with the map and lists any it doesn't mention under "Your feature map may be out of date"; when the user asks you to update the map, add those as features (a page also covers the pages under it, like /orders/[id] under /orders), or list pages that aren't features (sign-in callbacks, error and test pages) under `"notFeatures": ["/auth/callback"]`.
 
 Every PR comment shows coverage from the map ("6 of 24 features have checks", then the unchecked ones), so gaps stay visible instead of silent.
 
