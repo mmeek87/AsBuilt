@@ -45,6 +45,9 @@ inputs:
   allow-test-actions:
     description: 'Only for workflows that check a test site. Lets check files that list approved "testActions" add to cart, go through checkout and take other order steps, and only while the page shows the check''s test-site marker. Never turn this on for a workflow that can reach your live site.'
     default: "false"
+  status-report:
+    description: Save a one-page status report (a web page and a PDF) with each run, built only from this run's results, for sending to a founder, client or investor. It's saved with the run, private to people with repository access. Name and logo come from .asbuilt/settings.json.
+    default: "true"
   github-token:
     description: Used only to find the pull request and post the comment.
     default: ${{ github.token }}
@@ -65,6 +68,9 @@ outputs:
   results-dir:
     value: ${{ steps.verify.outputs.results-dir }}
     description: Folder with report.json and screenshots
+  status-report:
+    value: ${{ steps.verify.outputs.status-report }}
+    description: Path of status-report.html, when one was made
 
 runs:
   using: composite
@@ -86,6 +92,7 @@ runs:
         INPUT_URL: ${{ inputs.url }}
         INPUT_PLAN: ${{ inputs.plan }}
         INPUT_COMMENT: ${{ inputs.comment }}
+        INPUT_STATUS_REPORT: ${{ inputs.status-report }}
         INPUT_TIMEOUT_MINUTES: ${{ inputs.timeout-minutes }}
         INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}
         ASBUILT_VERCEL_BYPASS_SECRET: ${{ inputs.vercel-bypass-secret }}
@@ -107,6 +114,17 @@ runs:
         name: asbuilt-evidence
         path: ${{ steps.verify.outputs.results-dir }}
         retention-days: 14
+    - name: Save status report
+      if: always() && steps.verify.outputs.status-report != ''
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: asbuilt-status-report
+        path: |
+          ${{ steps.verify.outputs.results-dir }}/status-report.html
+          ${{ steps.verify.outputs.results-dir }}/status-report.pdf
+        if-no-files-found: ignore
+        retention-days: 30
     - name: Note missing screenshots
       if: always() && steps.upload.outcome == 'failure'
       shell: bash

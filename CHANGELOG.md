@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 (November 29, 2026)
+
+### A status report you can send
+- Every run saves a one-page **status report** (a web page and a PDF) under **asbuilt-status-report** on the run: what works, what doesn't, and what isn't checked yet, with a screenshot for each feature. Built only from that run; nothing is self-reported.
+- Stays readable when it's long: a one-line verdict and progress bar at the top, problems first and open, working features one line each and grouped by who uses them, and long "Not checked" lists folded (the PDF lists them all).
+- AsBuilt's look with your product's name and logo, from `.asbuilt/settings.json` (`report.name`, `report.logo`). `report.exclude` leaves features out on purpose, and the report says how many.
+- Private until you send it: saved with the run, visible only to people with access to the repository. The file has no scripts and loads nothing from anywhere. Turn it off with `status-report: "false"`.
+
 ## 1.3.0 (November 29, 2026)
 
 ### Checks don't fall behind new pages

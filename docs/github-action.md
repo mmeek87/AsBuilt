@@ -102,6 +102,20 @@ Not on Vercel? Use [`examples/asbuilt-any-url.yml`](../examples/asbuilt-any-url.
 
 **Start with checks that only look.** Your first checks don't need a test account, secrets or a test site: what signed-out visitors see, and whether private pages (account, settings, admin) stay private. Ask your assistant for "a first AsBuilt run with no secrets". Sign-in, cart and checkout come next, on a [test site](https://mmeek87.github.io/AsBuilt/help/#test-site), using the same files.
 
+## Status report
+
+Every run also saves a one-page **status report** you can send to a founder, client or investor: what works, what doesn't, and what isn't checked yet, with a screenshot for each feature. Download it from the run page (**asbuilt-status-report**, as a web page and a PDF). It's private to people with access to the repository until you send it.
+
+- **Built only from this run.** Nothing in it is self-reported. A feature passes only when every one of its checks passed on desktop and mobile; anything that didn't run is listed under **Not checked**, never left out quietly.
+- **Easy to read when it's long.** Features that need attention come first and are open. Working features are one line each, grouped by who uses them (`who` in the feature map), and open to show their checks and a screenshot.
+- **Your product's name and logo, AsBuilt's look.** Add them in `.asbuilt/settings.json`. `exclude` leaves features out on purpose; the report says how many were left out.
+
+```json
+{ "report": { "name": "eBarrel", "logo": "public/logo.png", "exclude": ["internal-tools"] } }
+```
+
+The logo must be a .png, .jpg, .webp or .svg file in the repository, under 300 KB. Turn the report off with `status-report: "false"`. Send the report from a run on your main code, so it shows what's live on your test site, not a work in progress.
+
 ## What the check status means
 
 | Status               | Meaning                                                                                                                                         |
@@ -119,8 +133,9 @@ Not on Vercel? Use [`examples/asbuilt-any-url.yml`](../examples/asbuilt-any-url.
 | `comment`          | `true`               | Post one PR comment and update it on each run.                     |
 | `fail-on-mismatch` | `true`               | Fail the check when a mismatch is observed.                        |
 | `timeout-minutes`  | about 2 per check file, at least 10 | Stop and report "interrupted" (never "passed").                    |
+| `status-report`    | `true`               | Save a status report with each run (see Status report).            |
 
-Outputs: `status`, `passed`, `failed`, `not-verified`, `results-dir`.
+Outputs: `status`, `passed`, `failed`, `not-verified`, `results-dir`, `status-report`.
 
 ## Safety
 

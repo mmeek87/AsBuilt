@@ -21,6 +21,19 @@ export const settingsSchema = z
       })
       .strict()
       .optional(),
+    // The status report saved with each run: the product's name and logo at
+    // the top, and features left out on purpose (the report says how many).
+    report: z
+      .object({
+        name: z.string().trim().min(1).max(80).optional(),
+        logo: z.string().trim().min(1).max(200).optional(),
+        exclude: z
+          .array(z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/))
+          .max(300)
+          .optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 export type Settings = z.infer<typeof settingsSchema>;
