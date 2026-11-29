@@ -36,8 +36,8 @@ export type StatusModel = {
   commitUrl?: string;
   runUrl?: string;
   features: FeatureRow[];
-  /** In the feature map, but no check file yet. */
-  noCheck: string[];
+  /** In the feature map, but no check file yet (with the map's reason). */
+  noCheck: { name: string; why?: string }[];
   /** Has a check file, but it didn't run this time (setup, broken file). */
   notRun: { name: string; why: string }[];
   /** Left out on purpose with settings.json report.exclude. */
@@ -129,13 +129,15 @@ export function statusModel(input: {
   serverUrl?: string;
   repository?: string;
   unmappedPages?: number;
+  /** The address the workflow checked (its url input). */
+  url?: string;
 }): StatusModel {
   const { runs, map } = input;
   const exclude = new Set(input.settings?.report?.exclude ?? []);
   const runByFeature = new Map(runs.map((r) => [r.feature, r]));
   const used = new Set<string>();
   const features: FeatureRow[] = [];
-  const noCheck: string[] = [];
+  const noCheck: StatusModel["noCheck"] = [];
   const notRun: { name: string; why: string }[] = [];
   let leftOut = 0;
   const problems = new Map<string, string>();
@@ -153,7 +155,7 @@ export function statusModel(input: {
       continue;
     }
     if (!f.check) {
-      noCheck.push(f.name);
+      noCheck.push({ name: f.name, ...(f.why ? { why: f.why } : {}) });
       continue;
     }
     used.add(f.check);
@@ -200,9 +202,12 @@ export function statusModel(input: {
   const source = first?.plan.source;
   const sha = source?.sha && /^[a-f0-9]{40}$/.test(source.sha) ? source.sha : undefined;
   const server = input.serverUrl || "https://github.com";
-  let target = first?.plan.target ?? "";
+  // The workflow's address, not a check's start page; previews often live
+  // under a path (GitHub Pages), so keep it, without any query or secret.
+  let target = input.url || first?.plan.target || "";
   try {
-    target = new URL(target).origin;
+    const u = new URL(target);
+    target = input.url ? `${u.origin}${u.pathname}`.replace(/\/$/, "") : u.origin;
   } catch {}
   const repoName = (input.repository ?? source?.repository ?? "").split("/").pop();
   return {
@@ -432,7 +437,8 @@ export function renderStatusReport(
         `<li><span class="what">${esc(clip(n.name, 120))}</span><span class="why">Didn't run: ${esc(clip(n.why, 200))}</span></li>`,
     ),
     ...m.noCheck.map(
-      (n) => `<li><span class="what">${esc(clip(n, 120))}</span><span class="why">No check yet</span></li>`,
+      (n) =>
+        `<li><span class="what">${esc(clip(n.name, 120))}</span><span class="why">${n.why ? esc(clip(n.why, 160)) : "No check yet"}</span></li>`,
     ),
   ];
   const SHOWN = opts.print ? Infinity : 10;

@@ -306,6 +306,7 @@ export async function writeStatusReport(args: {
   results: string;
   runUrl?: string;
   unmappedPages: number;
+  url?: string;
 }) {
   try {
     const { statusModel, renderStatusReport, embeddedFonts, readLogo } =
@@ -322,6 +323,7 @@ export async function writeStatusReport(args: {
       serverUrl: env.GITHUB_SERVER_URL,
       repository: env.GITHUB_REPOSITORY,
       unmappedPages: args.unmappedPages,
+      url: args.url,
     });
     const logo = readLogo(
       args.settings.report?.logo,
@@ -734,6 +736,7 @@ async function main() {
           results,
           runUrl,
           unmappedPages: cover?.unmapped?.length ?? 0,
+          url,
         })
       : undefined;
   output("status-report", made ? join(results, REPORT_FILE) : "");

@@ -60,6 +60,7 @@ test("nothing the run didn't check is dropped or shown as a pass", () => {
       { id: "pay", name: "Pay", check: "pay" },
       { id: "quote", name: "Quote", check: "quote" },
       { id: "faq", name: "FAQ" },
+      { id: "email", name: "Email", why: "Emails can't be checked in a browser" },
       { id: "admin", name: "Admin", check: "admin" },
     ],
   };
@@ -82,7 +83,7 @@ test("nothing the run didn't check is dropped or shown as a pass", () => {
     ["Extra", "pass"],
   ]);
   assert.deepEqual(m.notRun, [{ name: "Quote", why: "isn't valid JSON." }]);
-  assert.deepEqual(m.noCheck, ["FAQ"]);
+  assert.deepEqual(m.noCheck, [{ name: "FAQ" }, { name: "Email", why: "Emails can't be checked in a browser" }]);
   assert.equal(m.leftOut, 1);
   assert.equal(m.commit, "d855cdd");
   assert.equal(m.target, "https://staging.example.com");
@@ -90,6 +91,8 @@ test("nothing the run didn't check is dropped or shown as a pass", () => {
   const html = renderStatusReport(m);
   assert.match(html, /Shop: what works, as of November 29, 2026/);
   assert.match(html, /Needs attention/);
+  assert.match(html, /Email<\/span><span class="why">Emails can&#39;t be checked in a browser/);
+  assert.equal(statusModel({ runs: [], url: "https://o.github.io/demo/pr-5/?token=x" }).target, "https://o.github.io/demo/pr-5");
   assert.match(html, /No confirmation/);
   assert.match(html, /Didn't run: isn&#39;t valid JSON/);
   assert.match(html, /1 feature was left out of this report on purpose/);
