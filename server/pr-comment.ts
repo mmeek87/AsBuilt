@@ -120,6 +120,26 @@ export function coverageLines(c?: Coverage) {
           "Ask your assistant: “Draft AsBuilt checks for the unchecked features that matter most.”",
         ]
       : []),
+    ...staleMapLines(c, map),
+  ];
+}
+
+/**
+ * New pages that shipped without making it into the feature map, so checks
+ * don't quietly fall behind the app. Found from the repository's own routes.
+ */
+function staleMapLines(c: Coverage, map: string) {
+  const pages = c.unmapped ?? [];
+  if (!pages.length) return [];
+  const added = pages.filter((p) => p.added).length;
+  const shown = pages.slice(0, 8);
+  return [
+    "",
+    `**Your ${map} may be out of date.** ${pages.length} page${pages.length === 1 ? "" : "s"} in your code ${pages.length === 1 ? "isn't" : "aren't"} in it${added ? `, including ${added} added in this pull request` : ""}:`,
+    ...shown.map((p) => `- ${inert(p.path, 200)}${p.added ? " · _new in this pull request_" : ""}`),
+    ...(pages.length > shown.length ? [`- …and ${pages.length - shown.length} more.`] : []),
+    "",
+    "Ask your assistant: “Update the AsBuilt feature map with the new pages, and draft checks for any that matter.” Pages that aren't features can go under `notFeatures` in the map.",
   ];
 }
 

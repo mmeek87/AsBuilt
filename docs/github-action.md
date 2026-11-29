@@ -32,6 +32,8 @@ AsBuilt runs as a GitHub Action. After every preview deployment of a pull reques
 - `why` explains a feature that can't be checked or is waiting on something.
 - `confirmed: false` marks a feature found in the code that you haven't confirmed yet. The comment flags these as questions.
 
+**Keeping it current.** On every run, AsBuilt reads the page files in your code (Next.js, Remix, SvelteKit, Nuxt, Astro and plain HTML sites; it never runs your code) and lists pages the map doesn't mention under "Your feature map may be out of date", with pages added by the pull request first. A feature's `where` also covers the pages under it (`/orders` covers `/orders/[id]`), except `/`. Pages that aren't features go under `"notFeatures": ["/auth/callback", "/offline"]`.
+
 The map is optional. Without it, AsBuilt still runs every check file; it just can't show coverage.
 
 ## Test actions (test sites only)

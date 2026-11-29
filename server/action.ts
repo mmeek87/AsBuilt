@@ -35,6 +35,7 @@ import {
   type ChecklistItem,
 } from "./preflight.ts";
 import { helpLink, HELP_URL } from "./help.ts";
+import { routeFor, scanRoutes, unmappedRoutes } from "./route-scan.ts";
 import {
   coverage,
   featureMapSchema,
@@ -445,6 +446,44 @@ export function readFeatureMap(folder: string) {
   return { map: parsed.data };
 }
 
+/**
+ * Pages in the checked-out code that the feature map doesn't mention, with
+ * pages added by this pull request first. Reads file names only; never runs
+ * the repository's code. Best effort: problems here never affect results.
+ */
+export async function stalePages(
+  map: { features: { where?: string }[]; notFeatures?: string[] },
+  pr?: number,
+) {
+  try {
+    const root = env.GITHUB_WORKSPACE || process.cwd();
+    const unmapped = unmappedRoutes(
+      scanRoutes(root),
+      map.features.flatMap((f) => (f.where ? [f.where] : [])),
+      map.notFeatures,
+    );
+    if (!unmapped.length) return [];
+    const added = new Set<string>();
+    if (pr && env.GITHUB_REPOSITORY)
+      try {
+        const files = (await github(
+          `/repos/${env.GITHUB_REPOSITORY}/pulls/${pr}/files?per_page=100`,
+        )) as { filename: string; status: string }[];
+        for (const f of files)
+          if (f.status === "added") {
+            const route = routeFor(f.filename);
+            if (route) added.add(route);
+          }
+      } catch {}
+    return [
+      ...unmapped.filter((p) => added.has(p)).map((path) => ({ path, added: true })),
+      ...unmapped.filter((p) => !added.has(p)).map((path) => ({ path })),
+    ];
+  } catch {
+    return [];
+  }
+}
+
 async function main() {
   const url = input("url");
   const origin = previewOrigin(url);
@@ -615,6 +654,13 @@ async function main() {
   const cover = mapRead?.map
     ? coverage(mapRead.map, new Set(runs.map((r) => r.feature)), mapUrl)
     : undefined;
+  if (cover && mapRead?.map)
+    cover.unmapped = await stalePages(
+      mapRead.map,
+      typeof source?.pr === "number" || typeof source?.pr === "string"
+        ? Number(source.pr)
+        : undefined,
+    );
   summary(stepSummary(report, runUrl, broken, cover, setup, checklist));
   await postComment(report, runUrl, broken, cover, setup, checklist);
 
