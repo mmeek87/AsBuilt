@@ -38,6 +38,9 @@ jobs:
     # it reports the real mismatch instead of passing everything.
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read  # list this run's downloads
     steps:
       - uses: actions/checkout@v4
       - id: asbuilt
@@ -55,3 +58,23 @@ jobs:
         run: |
           echo "status=$STATUS passed=$PASSED failed=$FAILED"
           test "$STATUS" = complete && test "$PASSED" = 2 && test "$FAILED" = 2
+      # A second AsBuilt step in the same run, with a label, must keep its own
+      # downloads instead of colliding with the first step's.
+      - id: second
+        uses: ./
+        with:
+          url: sample
+          plan: .asbuilt/self-test-plan.json
+          comment: "false"
+          fail-on-mismatch: "false"
+          label: second
+      - name: Expect separate downloads for each step
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILED: ${{ steps.second.outputs.failed }}
+        run: |
+          test "$FAILED" = 2
+          names=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name')
+          echo "$names"
+          echo "$names" | grep -qx asbuilt-evidence
+          echo "$names" | grep -qx asbuilt-evidence-second

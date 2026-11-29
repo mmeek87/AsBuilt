@@ -134,8 +134,27 @@ The logo must be a .png, .jpg, .webp or .svg file in the repository, under 300 K
 | `fail-on-mismatch` | `true`               | Fail the check when a mismatch is observed.                        |
 | `timeout-minutes`  | about 2 per check file, at least 10 | Stop and report "interrupted" (never "passed").                    |
 | `status-report`    | `true`               | Save a status report with each run (see Status report).            |
+| `label`            | (empty)              | Only for more than one AsBuilt step in a workflow (see below).     |
 
 Outputs: `status`, `passed`, `failed`, `not-verified`, `results-dir`, `status-report`.
+
+## Running AsBuilt more than once in a workflow
+
+Some apps need two sets of checks, for example the shopper's checks and a two-store checkout. Give each AsBuilt step its own `label`, so they don't overwrite each other:
+
+```yaml
+      - uses: mmeek87/AsBuilt@v1
+        with:
+          url: https://test.example.com
+          label: buyer
+      - uses: mmeek87/AsBuilt@v1
+        with:
+          url: https://test.example.com
+          plan: .asbuilt-two-store
+          label: two-store
+```
+
+Each step then has its own downloads (`asbuilt-evidence-buyer`, `asbuilt-status-report-two-store`) and its own pull request comment, headed "AsBuilt verification · two-store". Labels are up to 40 lowercase letters, numbers and dashes. With one AsBuilt step, leave `label` out; nothing changes.
 
 ## Safety
 

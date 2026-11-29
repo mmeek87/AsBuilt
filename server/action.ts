@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import type { Report } from "./schema.ts";
 import {
   coverageLines,
+  heading,
   setupLines,
   checklistLines,
   fixPrompt as fixPromptFor,
@@ -61,6 +62,27 @@ function summary(markdown: string) {
     appendFileSync(env.GITHUB_STEP_SUMMARY, markdown + "\n");
   else console.log(markdown);
 }
+/**
+ * An optional label for this AsBuilt step ("buyer", "two-store"), so several
+ * steps in one workflow run keep separate downloads and PR comments instead
+ * of overwriting each other. Empty means the original names.
+ */
+export function runLabel(value = input("label")) {
+  const v = value.trim();
+  if (!v) return "";
+  if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(v))
+    throw Error(
+      `"label" must be up to 40 lowercase letters, numbers and dashes, like "two-store". Got: ${v.slice(0, 60)}`,
+    );
+  return v;
+}
+/** Download names for this step: asbuilt-evidence or asbuilt-evidence-<label>. */
+export const artifactName = (base: string, l = runLabel()) =>
+  l ? `${base}-${l}` : base;
+/** One PR comment per label, so labeled steps don't replace each other's. */
+export const commentMarker = (l = runLabel()) =>
+  l ? `<!-- asbuilt-verification label=${l} -->` : "<!-- asbuilt-verification -->";
+
 const annotate = (level: "error" | "warning" | "notice", text: string) =>
   console.log(`::${level}::${text.replace(/\r?\n/g, " ")}`);
 
@@ -217,7 +239,7 @@ export function stepSummary(
   const cell = (t: string) =>
     t.replace(/\|/g, "\\|").replace(/\s+/g, " ").slice(0, 300);
   return [
-    "## AsBuilt verification",
+    heading(runLabel()),
     "",
     `**${count("pass")} passed · ${count("fail")} failed · ${count("not_verified")} not verified** on desktop and mobile. Run status: ${broken.length ? "some plans couldn't run" : report.status}.`,
     ...(broken.length
@@ -253,7 +275,7 @@ export function stepSummary(
       ? [...checklistLines(checklist).slice(1), ""]
       : []),
     evidenceUrl
-      ? `Desktop and mobile screenshots for each feature are in the **asbuilt-evidence** artifact (\`screenshots/<feature>/\`) on [this workflow run](${evidenceUrl}).`
+      ? `Desktop and mobile screenshots for each feature are in the **${artifactName("asbuilt-evidence")}** artifact (\`screenshots/<feature>/\`) on [this workflow run](${evidenceUrl}).`
       : "Screenshots are in the results folder under screenshots/<feature>/.",
     "",
     `_Not verified means AsBuilt couldn't collect enough evidence. It isn't a pass. A failure is an observed mismatch, not a diagnosed cause._ [Help and questions](${HELP_URL})`,
@@ -277,7 +299,8 @@ export async function postComment(
     Number(pr),
     commentBody(report, {
       evidenceUrl,
-      marker: MARKER,
+      marker: commentMarker(),
+      label: runLabel() || undefined,
       broken,
       coverage: cover,
       setup,
@@ -290,7 +313,7 @@ export async function postComment(
 /** Where to find the status report, for the job summary and PR comment. */
 export function statusReportLine(runUrl?: string, pdf = false) {
   const where = runUrl ? `[this workflow run](${runUrl})` : "this workflow run";
-  return `**Status report:** a one-page summary of what works, with screenshots, is in the **asbuilt-status-report** download on ${where}${pdf ? " (as a web page and a PDF)" : ""}. It's private to people with access to this repository until you send it to someone.`;
+  return `**Status report:** a one-page summary of what works, with screenshots, is in the **${artifactName("asbuilt-status-report")}** download on ${where}${pdf ? " (as a web page and a PDF)" : ""}. It's private to people with access to this repository until you send it to someone.`;
 }
 
 /**
@@ -363,16 +386,16 @@ export async function postBrokenComment(
     brokenCommentBody(broken, {
       sha: typeof source.sha === "string" ? source.sha : undefined,
       runUrl,
-      marker: MARKER,
+      marker: commentMarker(),
+      label: runLabel() || undefined,
       setup,
       checklist,
     }),
   );
 }
 
-const MARKER = "<!-- asbuilt-verification -->";
-
 async function upsertComment(pr: number, body: string) {
+  const marker = commentMarker();
   const repo = env.GITHUB_REPOSITORY;
   try {
     // One comment per PR, updated on each run, so reruns don't add noise.
@@ -380,7 +403,8 @@ async function upsertComment(pr: number, body: string) {
       `/repos/${repo}/issues/${pr}/comments?per_page=100`,
     )) as any[];
     const mine = comments.find(
-      (c) => typeof c.body === "string" && c.body.startsWith(MARKER),
+      (c) =>
+        typeof c.body === "string" && c.body.split("\n", 1)[0] === marker,
     );
     if (mine)
       await github(`/repos/${repo}/issues/comments/${mine.id}`, {
@@ -550,9 +574,12 @@ export async function stalePages(
 
 async function main() {
   const url = input("url");
+  // Checked first: the upload steps use this name even if the run fails.
+  output("artifact-suffix", runLabel() ? `-${runLabel()}` : "");
   const origin = previewOrigin(url);
   const results = resolve(
-    input("results-dir") || join(env.RUNNER_TEMP || ".", "asbuilt-results"),
+    input("results-dir") ||
+      join(env.RUNNER_TEMP || ".", artifactName("asbuilt-results")),
   );
   mkdirSync(results, { recursive: true, mode: 0o700 });
   // Configure before the runner loads: it reads these at import time.
