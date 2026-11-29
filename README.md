@@ -25,6 +25,8 @@ _50-second demo on [a real pull request](https://github.com/mmeek87/asbuilt-demo
 
 When you want more, AsBuilt can sign in and walk through cart, checkout and the steps after an order, on a test site with a test account. No test site or branches yet? Your assistant explains what they are, why they protect your customers, and helps you set them up. See [Why you want a test site](https://mmeek87.github.io/AsBuilt/help/#test-site). A check that's missing a setup step is listed under **Needs setup** with the exact fix, never as a failure.
 
+Need to update a founder, client or investor? Every run saves a one-page **status report** (web page and PDF) built only from what AsBuilt saw: what works, what doesn't, and what isn't checked yet. It stays private to your repository until you send it. See [Status report](docs/github-action.md#status-report).
+
 Full guide, including protected previews, test-account sign-in and every option: **[docs/github-action.md](docs/github-action.md)**.
 
 ![AsBuilt review workspace](docs/screenshots/workspace.png)

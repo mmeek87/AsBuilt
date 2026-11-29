@@ -36,6 +36,7 @@ import {
 } from "./preflight.ts";
 import { helpLink, HELP_URL } from "./help.ts";
 import { routeFor, scanRoutes, unmappedRoutes } from "./route-scan.ts";
+import { REPORT_FILE, REPORT_PDF } from "./status-report.ts";
 import {
   coverage,
   featureMapSchema,
@@ -266,6 +267,7 @@ export async function postComment(
   cover?: Coverage,
   setup: SetupNeed[] = [],
   checklist: ChecklistItem[] = [],
+  statusReport?: string,
 ) {
   const pr = report.plan.source?.pr;
   if (!pr || input("comment", "true") !== "true" || report.mode === "sample")
@@ -280,8 +282,70 @@ export async function postComment(
       coverage: cover,
       setup,
       checklist,
+      statusReport,
     }),
   );
+}
+
+/** Where to find the status report, for the job summary and PR comment. */
+export function statusReportLine(runUrl?: string, pdf = false) {
+  const where = runUrl ? `[this workflow run](${runUrl})` : "this workflow run";
+  return `**Status report:** a one-page summary of what works, with screenshots, is in the **asbuilt-status-report** download on ${where}${pdf ? " (as a web page and a PDF)" : ""}. It's private to people with access to this repository until you send it to someone.`;
+}
+
+/**
+ * Writes status-report.html (and a PDF when Chromium is available) into the
+ * results folder. Best effort: a problem here never changes the results.
+ */
+export async function writeStatusReport(args: {
+  runs: { feature: string; report: Report }[];
+  broken: string[];
+  setup: SetupNeed[];
+  map?: import("./feature-map.ts").FeatureMap;
+  settings: Settings;
+  results: string;
+  runUrl?: string;
+  unmappedPages: number;
+  url?: string;
+}) {
+  try {
+    const { statusModel, renderStatusReport, embeddedFonts, readLogo } =
+      await import("./status-report.ts");
+    const { previewsAndPdf } = await import("./report-images.ts");
+    const model = statusModel({
+      runs: args.runs,
+      broken: args.broken,
+      skipped: args.setup.map((n) => `${n.feature}: ${n.problem}`),
+      map: args.map,
+      settings: args.settings,
+      results: args.results,
+      runUrl: args.runUrl,
+      serverUrl: env.GITHUB_SERVER_URL,
+      repository: env.GITHUB_REPOSITORY,
+      unmappedPages: args.unmappedPages,
+      url: args.url,
+    });
+    const logo = readLogo(
+      args.settings.report?.logo,
+      env.GITHUB_WORKSPACE || process.cwd(),
+    );
+    if (logo.problem) annotate("warning", `Status report: ${logo.problem}`);
+    const fonts = embeddedFonts(join(root, "site", "assets"));
+    const made = await previewsAndPdf(
+      model.features.flatMap((f) => (f.shot ? [f.shot] : [])),
+      (images, print) =>
+        renderStatusReport(model, { images, logo: logo.dataUri, fonts, print }),
+      join(args.results, REPORT_PDF),
+    );
+    writeFileSync(join(args.results, REPORT_FILE), made.html);
+    return { pdf: made.pdf };
+  } catch (e) {
+    annotate(
+      "warning",
+      `The status report couldn't be made: ${(e as Error).message} Your results are unaffected.`,
+    );
+    return undefined;
+  }
 }
 
 /** Tells the PR why nothing ran (only check-file or setup problems). */
@@ -661,8 +725,26 @@ async function main() {
         ? Number(source.pr)
         : undefined,
     );
-  summary(stepSummary(report, runUrl, broken, cover, setup, checklist));
-  await postComment(report, runUrl, broken, cover, setup, checklist);
+  const made =
+    input("status-report", "true") === "true" && report.mode !== "sample"
+      ? await writeStatusReport({
+          runs,
+          broken,
+          setup,
+          map: mapRead?.map,
+          settings,
+          results,
+          runUrl,
+          unmappedPages: cover?.unmapped?.length ?? 0,
+          url,
+        })
+      : undefined;
+  output("status-report", made ? join(results, REPORT_FILE) : "");
+  summary(
+    stepSummary(report, runUrl, broken, cover, setup, checklist) +
+      (made ? `\n\n${statusReportLine(runUrl, made.pdf)}` : ""),
+  );
+  await postComment(report, runUrl, broken, cover, setup, checklist, made ? statusReportLine(runUrl, made.pdf) : undefined);
 
   const count = (s: string) =>
     report.results.filter((r) => r.status === s).length;

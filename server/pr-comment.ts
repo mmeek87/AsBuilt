@@ -30,6 +30,7 @@ export function commentBody(
     coverage?: Coverage;
     setup?: SetupNeed[];
     checklist?: ChecklistItem[];
+    statusReport?: string;
   } = {},
 ) {
   if (r.status !== "complete" || r.mode === "sample" || !r.plan.source?.pr)
@@ -79,6 +80,7 @@ export function commentBody(
     "",
     LIMITS_LINE,
     "",
+    ...(options.statusReport ? [options.statusReport, ""] : []),
     options.evidenceUrl
       ? `Report ID: ${r.id}. [Desktop and mobile screenshots](${options.evidenceUrl}) are attached to the workflow run (visible to people with repository access).`
       : `Report ID: ${r.id}. Screenshots are stored locally and are not uploaded to GitHub.`,
