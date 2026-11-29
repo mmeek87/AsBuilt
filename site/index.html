@@ -105,34 +105,11 @@
     </div>
   </section>
 
-  <section aria-labelledby="questions-title">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 class="title" id="questions-title">Three questions, answered with evidence.</h2>
-        <p>AI writes the code fast. AsBuilt doesn't take its word that the code works. It checks the running app.</p>
-      </div>
-      <div class="grid-3">
-        <div class="tile">
-          <p class="question">Did I build what I intended?</p>
-          <p>Each feature's expectations live in your repository, in plain language you approved.</p>
-        </div>
-        <div class="tile">
-          <p class="question">Does it actually work?</p>
-          <p>A real browser follows each step on desktop and mobile, and takes a screenshot of every check.</p>
-        </div>
-        <div class="tile">
-          <p class="question">Did I break something else?</p>
-          <p>Every pull request rechecks every earlier feature, so regressions surface before they ship.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
   <section id="how" aria-labelledby="how-title">
     <div class="wrap">
       <div class="section-head">
         <h2 class="title" id="how-title">How it works</h2>
-        <p>Your assistant does the thinking. AsBuilt does the checking, with fixed rules and no AI, so it can't grade its own homework.</p>
+        <p>AI writes the code fast. AsBuilt doesn't take its word that it works. Your assistant does the thinking; AsBuilt checks the running app with fixed rules and no AI, so it can't grade its own homework. Every pull request rechecks every earlier feature, so nothing breaks quietly.</p>
       </div>
       <ol class="grid-3" style="list-style:none;margin:0;padding:0">
         <li class="tile">
@@ -157,84 +134,53 @@
     </div>
   </section>
 
-  <section aria-labelledby="honest-title">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 class="title" id="honest-title">Honest about what it knows.</h2>
-        <p>Most tools say pass or fail. AsBuilt also tells you when it couldn't look, and when the answer is yours to decide.</p>
-      </div>
-      <div class="grid-4">
-        <div class="tile"><span class="status pass">Passed</span><p>Seen working on desktop and mobile, with a screenshot.</p></div>
-        <div class="tile"><span class="status fail">Failed</span><p>The app did something different from what you said you wanted.</p></div>
-        <div class="tile"><span class="status nv">Not verified</span><p>It couldn't check, and it says why: the page needs sign-in, the site was down, the preview is protected.</p></div>
-        <div class="tile"><span class="status ask">Question for you</span><p>It noticed something you never specified. Your answer becomes a check.</p></div>
-      </div>
-    </div>
-  </section>
-
   <section id="report" aria-labelledby="report-title">
     <div class="wrap report-grid">
       <div>
-        <h2 class="title" id="report-title">Show what works, with proof.</h2>
-        <p class="lede">Every run also saves a one-page status report you can send to a founder, client or investor: what works, what doesn't, and what isn't checked yet, with screenshots. It's built only from what AsBuilt saw. Nothing is self-reported.</p>
-        <ul class="ticks">
-          <li>Problems first, then everything that works, one line each, so it stays readable as your product grows.</li>
-          <li>Your product's name and logo at the top.</li>
-          <li>Private to your repository until you send it, as a web page or a PDF.</li>
-        </ul>
+        <h2 class="title" id="report-title">Honest results you can share.</h2>
+        <p class="lede">Most tools say pass or fail. AsBuilt also says when it couldn't look, and when the answer is yours to decide.</p>
+        <dl class="key">
+          <div><dt><span class="status pass">Passed</span></dt><dd>Seen working on desktop and mobile, with a screenshot.</dd></div>
+          <div><dt><span class="status fail">Failed</span></dt><dd>It did something different from what you asked for.</dd></div>
+          <div><dt><span class="status nv">Not verified</span></dt><dd>It couldn't check, and says why. Never counted as a pass.</dd></div>
+          <div><dt><span class="status ask">Question for you</span></dt><dd>Something you never specified. Your answer becomes a check.</dd></div>
+        </dl>
+        <p class="report-note">Every run also saves a one-page <strong>status report</strong> you can send to a founder, client or investor. Problems first, your logo on top, private until you send it.</p>
         <div class="actions"><a class="btn secondary" href="example/status-report.html">Open a sample report</a></div>
       </div>
       <figure class="report-shot">
         <img src="assets/report/status-report.jpg" width="1200" height="1173" loading="lazy" alt="A status report for a fictional shop, Fern &amp; Field: 1 of 4 features proven working and 1 needing attention. The failing feature, Review the total and pay, shows that AsBuilt found no Order total on desktop or mobile, with a screenshot of the cart.">
-        <figcaption>From a real run on the demo shop, after a redesign dropped the order total.</figcaption>
+        <figcaption>A real status report from the demo shop, after a redesign dropped the order total.</figcaption>
       </figure>
     </div>
   </section>
 
   <section id="setup" aria-labelledby="setup-title">
-    <div class="wrap grid-2" style="align-items:start;gap:48px">
-      <div>
-        <h2 class="title" id="setup-title">Set up in about five minutes.</h2>
-        <p class="lede" style="margin-top:16px">Add one workflow file to your repository. Or ask your assistant to “set up AsBuilt on my repo” and approve the pull request it opens.</p>
-        <ul class="checks" style="margin-top:28px">
-          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Free on public repositories.</strong> Private ones use your GitHub Actions allowance (set a $0 budget to be sure).</span></li>
-          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Built for Vercel previews,</strong> including protected ones, using Vercel's automation bypass.</span></li>
-          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Nothing to install or host.</strong> It runs on GitHub's computers.</span></li>
-        </ul>
-        <p class="small muted" style="margin-top:24px">Full guide: <a href="https://github.com/mmeek87/AsBuilt/blob/main/docs/github-action.md">AsBuilt on GitHub</a></p>
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="title" id="setup-title">Quick to set up. Careful by design.</h2>
+        <p>Ask your assistant to “set up AsBuilt on my repo” and approve the pull request it opens. It only ever does what you reviewed.</p>
       </div>
-      <div>
-        <p class="small muted" style="margin:0 0 8px"><code>.github/workflows/asbuilt.yml</code></p>
-<pre class="code" id="workflow" tabindex="0" role="region" aria-label="Example workflow file"><span class="k">name</span>: AsBuilt
-<span class="k">on</span>: deployment_status
-<span class="k">permissions</span>:
-  <span class="k">contents</span>: read
-  <span class="k">pull-requests</span>: write
-<span class="k">jobs</span>:
-  <span class="k">verify</span>:
-    <span class="k">if</span>: github.event.deployment_status.state == 'success'
-    <span class="k">runs-on</span>: ubuntu-latest
-    <span class="k">steps</span>:
-      - <span class="k">uses</span>: actions/checkout@v4
-      - <span class="k">uses</span>: mmeek87/AsBuilt@v1
-        <span class="k">with</span>:
-          <span class="k">url</span>: ${{ github.event.deployment_status.environment_url }}</pre>
+      <div class="grid-2 setup-grid">
+        <div>
+          <h3>Set up in about five minutes</h3>
+          <ul class="checks">
+            <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Free on public repositories.</strong> Private ones use your GitHub Actions allowance.</span></li>
+            <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Works with your previews,</strong> on Vercel, Netlify or any address, including protected ones.</span></li>
+            <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Nothing to install or host.</strong> It runs on GitHub's computers.</span></li>
+          </ul>
+          <p class="small muted">Prefer to do it yourself? <a href="https://github.com/mmeek87/AsBuilt/blob/main/docs/github-action.md">Read the full guide</a>.</p>
+        </div>
+        <div>
+          <h3>Safe for your app and your users</h3>
+          <ul class="checks">
+            <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Only your preview.</strong> It can't be pointed at other sites, and private networks are blocked.</span></li>
+            <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Nothing risky unless you approve it.</strong> Checkout runs only on a test site, with your payment provider's test card. A real card can never be entered.</span></li>
+            <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Test accounts stay secret.</strong> Passwords are hidden in screenshots.</span></li>
+            <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Measured, not promised.</strong> Zero false passes across 108 checks, including pages built to mislead it. <a href="https://github.com/mmeek87/AsBuilt/blob/main/EVALS.md">See the evaluation</a>.</span></li>
+          </ul>
+        </div>
       </div>
-    </div>
-  </section>
-
-  <section aria-labelledby="safe-title">
-    <div class="wrap grid-2" style="gap:48px;align-items:start">
-      <div>
-        <h2 class="title" id="safe-title">Careful by design.</h2>
-        <p class="lede" style="margin-top:16px">It's your app and your users' trust, so AsBuilt only does what you reviewed.</p>
-      </div>
-      <ul class="checks">
-        <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Only your preview.</strong> It can't be pointed at other sites, and private networks are blocked.</span></li>
-        <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Nothing risky unless you say so.</strong> Cart, checkout and payment steps stay off. On a test site you can approve them, and they run only with your payment provider's published test card (Stripe, Square, Braintree, Adyen and more) while your test-site banner is showing. A real card can never be entered.</span></li>
-        <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Test accounts stay secret.</strong> They come from GitHub secrets, are typed only into your preview, and passwords are hidden in screenshots.</span></li>
-        <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span><strong>Measured, not promised.</strong> Zero false passes across 108 checks in 9 test scenarios, including pages designed to mislead it. <a href="https://github.com/mmeek87/AsBuilt/blob/main/EVALS.md">See the evaluation</a>.</span></li>
-      </ul>
     </div>
   </section>
 
