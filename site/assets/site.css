@@ -75,11 +75,11 @@ code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, mon
 .btn svg { flex: none; }
 
 /* Sections */
-section { padding: 88px 0; }
+section { padding: 72px 0; }
 section + section { border-top: 1px solid var(--line); }
 .section-head { margin-bottom: 40px; max-width: 640px; }
 .section-head p { margin: 12px 0 0; color: var(--ink-2); font-size: 18px; }
-.hero { padding: 88px 0 72px; }
+.hero { padding: 80px 0 64px; }
 .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
 .hero h1 { margin: 20px 0 20px; }
 .hero .lede { margin: 0 0 32px; }
@@ -220,6 +220,15 @@ details.block ul { margin: 0; padding-left: 20px; color: var(--ink-2); font-size
 /* Status report */
 .report-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 56px; align-items: center; }
 .report-grid .lede { margin: 16px 0 20px; }
+.key { margin: 0 0 22px; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--line); }
+.key div { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.key dt { margin: 0; }
+.key dd { margin: 0; font-size: 15px; color: var(--ink-2); }
+@media (max-width: 480px) { .key div { grid-template-columns: 1fr; gap: 6px; } }
+.report-note { margin: 0 0 22px; color: var(--ink-2); }
+.setup-grid { gap: 48px; align-items: start; }
+.setup-grid h3 { margin-bottom: 14px; }
+.setup-grid .checks { margin: 0 0 16px; }
 .ticks { list-style: none; margin: 0 0 28px; padding: 0; display: grid; gap: 10px; color: var(--ink-2); }
 .ticks li { position: relative; padding-left: 28px; }
 .ticks li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--pass); font-weight: 700; }
