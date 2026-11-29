@@ -138,7 +138,7 @@
         <li class="tile">
           <div class="num" aria-hidden="true">1</div>
           <h3>Your assistant maps the app</h3>
-          <p>Ask Claude, ChatGPT or Codex with the AsBuilt plugin: “Set up AsBuilt on my repo.” It reads your code, lists every feature it finds in plain words, and drafts checks for the ones that matter most. You just correct and approve.</p>
+          <p>Ask Claude, ChatGPT or Codex with the AsBuilt plugin: “Set up AsBuilt on my repo.” It reads your code, lists every feature it finds in plain words, and drafts checks for the ones that matter most. You just correct and approve. As you add pages, AsBuilt points out the ones the list doesn't cover yet.</p>
           <div class="step-art">.asbuilt/features.json</div>
         </li>
         <li class="tile">
@@ -169,6 +169,25 @@
         <div class="tile"><span class="status nv">Not verified</span><p>It couldn't check, and it says why: the page needs sign-in, the site was down, the preview is protected.</p></div>
         <div class="tile"><span class="status ask">Question for you</span><p>It noticed something you never specified. Your answer becomes a check.</p></div>
       </div>
+    </div>
+  </section>
+
+  <section id="report" aria-labelledby="report-title">
+    <div class="wrap report-grid">
+      <div>
+        <h2 class="title" id="report-title">Show what works, with proof.</h2>
+        <p class="lede">Every run also saves a one-page status report you can send to a founder, client or investor: what works, what doesn't, and what isn't checked yet, with screenshots. It's built only from what AsBuilt saw. Nothing is self-reported.</p>
+        <ul class="ticks">
+          <li>Problems first, then everything that works, one line each, so it stays readable as your product grows.</li>
+          <li>Your product's name and logo at the top.</li>
+          <li>Private to your repository until you send it, as a web page or a PDF.</li>
+        </ul>
+        <div class="actions"><a class="btn secondary" href="example/status-report.html">Open a sample report</a></div>
+      </div>
+      <figure class="report-shot">
+        <img src="assets/report/status-report.jpg" width="1200" height="1173" loading="lazy" alt="A status report for a fictional shop, Fern &amp; Field: 1 of 4 features proven working and 1 needing attention. The failing feature, Review the total and pay, shows that AsBuilt found no Order total on desktop or mobile, with a screenshot of the cart.">
+        <figcaption>From a real run on the demo shop, after a redesign dropped the order total.</figcaption>
+      </figure>
     </div>
   </section>
 
