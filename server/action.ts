@@ -123,9 +123,22 @@ export function previewOrigin(url: string) {
  */
 export function startAt(url: string, start: unknown) {
   if (start === undefined) return url;
+  // "track.html" or "orders/new": relative to the preview address, for
+  // previews that live under a path (GitHub Pages, /pr-7/ and similar).
+  if (
+    typeof start === "string" &&
+    /^[A-Za-z0-9_][^\s\\:?#]{0,300}$/.test(start) &&
+    !start.split("/").includes("..") &&
+    !/%2e/i.test(start)
+  ) {
+    const base = new URL(url);
+    const resolved = new URL(start, base.href.endsWith("/") ? base.href : `${base.href}/`);
+    if (resolved.origin !== base.origin) throw Error(`"start" must stay on the preview.`);
+    return resolved.href;
+  }
   if (typeof start !== "string" || !/^\/(?!\/)[^\s\\]{0,300}$/.test(start))
     throw Error(
-      `"start" must be a page path on the preview, like "/buyer/orders".`,
+      `"start" must be a page path on the preview, like "/buyer/orders" (or "track.html", relative to the preview address).`,
     );
   const base = new URL(url);
   const resolved = new URL(start, base.origin);
