@@ -25,15 +25,15 @@ export type Scenario = {
   mobile?: Record<string, Expect>;
 };
 
-const ok = (body: string): Page => ({ status: 200, body });
-function shell(content: string, script = "") {
+export const ok = (body: string): Page => ({ status: 200, body });
+export function shell(content: string, script = "") {
   return `<!doctype html><html lang="en"><meta charset="utf-8"><title>Fictional shop</title><style>body{font:20px system-ui;max-width:800px;margin:24px}button,a{display:block;padding:12px}.hidden{display:none}</style><body><p>FICTIONAL LOCAL TEST</p><p id="region"></p>${content}<script>${script}document.getElementById('region').textContent='Sending to '+(localStorage.getItem('region')||'no region');</script></body></html>`;
 }
-const home = `<h1>Choose your region</h1><button type="button" onclick="localStorage.setItem('region','Ontario');document.getElementById('region').textContent='Sending to Ontario'">Ontario</button><a href="/store">Maple Market</a>`;
-const store = '<h1>Maple Market</h1><a href="/product">Notebook</a>';
-const product = (seller: string, stock = "<p>In stock</p>") =>
+export const home = `<h1>Choose your region</h1><button type="button" onclick="localStorage.setItem('region','Ontario');document.getElementById('region').textContent='Sending to Ontario'">Ontario</button><a href="/store">Maple Market</a>`;
+export const store = '<h1>Maple Market</h1><a href="/product">Notebook</a>';
+export const product = (seller: string, stock = "<p>In stock</p>") =>
   `<h1>Notebook</h1><p>Sold by ${seller}</p>${stock}`;
-function site(
+export function site(
   overrides: Partial<Record<"/" | "/store" | "/product", Page>> = {},
   storeScript = "",
 ) {

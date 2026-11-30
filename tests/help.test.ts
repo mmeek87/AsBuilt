@@ -8,6 +8,8 @@ test("each Not verified reason links to the matching help section", () => {
     ["The page returned HTTP 401: it's protected or needs sign-in, so this outcome could not be observed.", "protected"],
     ["Preview returned HTTP 403: it's protected or needs sign-in.", "protected"],
     ["The page returned HTTP 502, so this outcome could not be observed.", "site-error"],
+    ["The first page returned HTTP 404 (not found), so nothing could be checked. If this page hasn't been built yet, that's expected.", "not-found"],
+    ["The page returned HTTP 410 (not found), so nothing could be checked.", "not-found"],
     ["This page asks for a password, and this check doesn't sign in, so content behind sign-in could not be checked. Check a page that doesn't need sign-in, or add sign-in with a dedicated test account.", "sign-in-wall"],
     ['After signing in, AsBuilt didn\'t see "Sign out". The test account may be wrong or locked.', "sign-in"],
     ["No visible text “Total” in a static (JavaScript-off) page; it could still appear once scripts run.", "needs-javascript"],

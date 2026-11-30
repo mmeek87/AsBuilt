@@ -22,6 +22,9 @@ jobs:
       - run: pnpm exec tsc --noEmit && pnpm exec tsc -p tsconfig.server.json --noEmit
       - run: pnpm build
       - run: pnpm test
+      # A planned feature that's built but broken must never show as "Not
+      # built yet"; this fails the build if one does, or if anything passes falsely.
+      - run: pnpm eval:plan
       - run: pnpm test:e2e
       - name: Keep e2e screenshots
         if: always()
@@ -58,6 +61,22 @@ jobs:
         run: |
           echo "status=$STATUS passed=$PASSED failed=$FAILED"
           test "$STATUS" = complete && test "$PASSED" = 2 && test "$FAILED" = 2
+      # Day one: a plan and nothing to open yet.
+      - id: plan-only
+        uses: ./
+        with:
+          url: plan
+          plan: tests/fixtures/plan-only
+          comment: "false"
+          label: plan-only
+      - name: Expect a plan-only report
+        env:
+          STATUS: ${{ steps.plan-only.outputs.status }}
+          REPORT: ${{ steps.plan-only.outputs.status-report }}
+        run: |
+          test "$STATUS" = plan-only
+          grep -q "0 of 2 features planned for now are proven" "$REPORT"
+          grep -q "Track my barrel" "$REPORT"
       # A second AsBuilt step in the same run, with a label, must keep its own
       # downloads instead of colliding with the first step's.
       - id: second

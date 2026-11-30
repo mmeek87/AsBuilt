@@ -70,3 +70,38 @@ Example of what a user now sees for the login wall:
 ## Earlier benchmarks
 
 [docs/requirements-benchmark.md](docs/requirements-benchmark.md) and [docs/host-skill-evaluation.md](docs/host-skill-evaluation.md) record the original three-build benchmark (correct, wrong seller, lost region), which this suite extends with five more scenarios.
+
+## Plan evaluation
+
+Planned features add a second promise: **a feature that's built but broken never shows as "Not built yet."** A browser can't tell "never built" from "built but broken", so the plan rules decide from evidence (see [Planned features](docs/github-action.md#planned-features-start-with-asbuilt)). This eval measures those rules on real browser results.
+
+Run it with `pnpm eval:plan` (about 2 minutes). Like the eval above, it uses AsBuilt's real browser worker in Chromium with a simulated web server, and no model.
+
+- **Five planned features, one check each**, as check files would be: choose a region (on the shared home page), keep my region (shares the store page), open the store, see who sells a product, see if it's in stock (shares the product page).
+- **Nine builds with known answers** written in advance for every feature: works, built but broken, or never built. The builds include nothing built (day one), half built, a broken feature on a shared page, a heading the AI renamed, a feature that was never built on a page other features share, and two regressions where only an earlier run of the main code shows the feature existed.
+- **Scoring, worst first:** false pass (proven, but it doesn't work); broken shown as not built yet; false alarm (never built, reported as failing); inconclusive (Not verified, never a pass).
+
+### Results (November 30, 2026)
+
+**First run:** 0 false passes, but **2 broken features shown as Not built yet.** A region picker whose "Ontario" button existed but did nothing sat on the shared home page, had never passed, and had no own page, so the rules found no evidence it existed. That's exactly the hiding place the rules exist to prevent.
+
+**Fix:** a fifth kind of evidence. If AsBuilt could use a feature's buttons or fields, the feature exists, even when they don't do what was promised. Load failures now also name the HTTP status, so a page that doesn't exist (HTTP 404), with no other evidence, reads as Not built yet instead of Not verified.
+
+**After the fix:**
+
+| Build | Correct | False passes | Broken shown as not built | False alarms | Inconclusive |
+| --- | --- | --- | --- | --- | --- |
+| day-one (nothing built) | 3/5 | 0 | 0 | 0 | 2 |
+| partly-built | 5/5 | 0 | 0 | 0 | 0 |
+| all-built | 5/5 | 0 | 0 | 0 | 0 |
+| wrong-seller | 5/5 | 0 | 0 | 0 | 0 |
+| renamed-heading | 3/5 | 0 | 0 | 0 | 2 |
+| stock-never-built (shared page) | 5/5 | 0 | 0 | 0 | 0 |
+| regression-with-history | 5/5 | 0 | 0 | 0 | 0 |
+| stock-removed-after-working | 5/5 | 0 | 0 | 0 | 0 |
+| home-region-broken (shared page) | 5/5 | 0 | 0 | 0 | 0 |
+
+- **41/45 correct; 0 false passes; 0 broken features shown as Not built yet; 0 false alarms.**
+- The 4 inconclusive results are honest Not verified, never a pass. On day one, the "Ontario" button doesn't exist yet, so the click can't happen (AsBuilt won't guess why). With the renamed heading, "Maple Market Shop" partly matches "Maple Market", which AsBuilt reports as Not verified rather than deciding for you.
+- **Known limit:** a feature on a shared page, with no buttons or fields, that worked before but whose proof is older than 30 days, falls back to Not built yet. Running AsBuilt on your main code at least monthly keeps that proof fresh.
+- Cost: $0; no model calls.

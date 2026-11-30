@@ -1,6 +1,6 @@
 ---
 name: verify-build
-description: Use when the user asks to verify a website or web app, check whether a build matches their intent, test a preview, map what their app does, set up or review AsBuilt checks on GitHub pull requests, or review an AsBuilt report. Draft observable checks, obtain approval, and collect evidence with the AsBuilt GitHub Action or the local AsBuilt service.
+description: Use when the user asks to verify a website or web app, check whether a build matches their intent, test a preview, map what their app does, start a new app or phase and wants what they asked for tracked against what gets built, set up or review AsBuilt checks on GitHub pull requests, or review an AsBuilt report. Draft observable checks, obtain approval, and collect evidence with the AsBuilt GitHub Action or the local AsBuilt service.
 ---
 
 # Verify a build with AsBuilt
@@ -37,6 +37,24 @@ When there's no `.asbuilt/features.json`, or the user asks to "map", "check ever
 5. **Then draft checks for the features that matter most** (start with 3 to 5: sign-in, the main money or core path, and anything private), following the steps below. On every later pull request, add new features the PR introduces to the map, and say which ones still have no check. The Action also compares the pages in the code with the map and lists any it doesn't mention under "Your feature map may be out of date"; when the user asks you to update the map, add those as features (a page also covers the pages under it, like /orders/[id] under /orders), or list pages that aren't features (sign-in callbacks, error and test pages) under `"notFeatures": ["/auth/callback"]`.
 
 Every PR comment shows coverage from the map ("6 of 24 features have checks", then the unchecked ones), so gaps stay visible instead of silent.
+
+### Starting a new app with AsBuilt (before or while it's built)
+
+When the user is starting something new ("I want to build…", a new repo, little or no code yet), or wants to plan a phase, record what they're asking for *before* it's built, so the gap between what they asked for and what got built stays visible. Don't ask for a PRD; most people don't have one.
+
+1. **Ask three plain questions**, one message: Who uses it? What must they be able to do? What must never happen (for example, someone seeing another person's orders)? If they have a PRD or phase plan, use it instead and confirm.
+2. **Write planned features** in `.asbuilt/features.json`, each with `"phase": "now"` (this phase) or `"later"`, and a `promise` in the user's words: what they'll be able to see or do. Put the "must never happen" answers in as features too ("Signed-out visitors can't see anyone's orders").
+
+   ```json
+   { "id": "track", "name": "Track my barrel", "who": "Families", "where": "/track", "phase": "now", "promise": "Families see where their barrel is and when it should arrive." }
+   ```
+
+   Read the list back and get a yes. Set up the workflow (see the GitHub Action guide). Before there's anything to open, `url: plan` reports on the plan alone.
+3. **Don't write exact checks until a feature is built.** Nobody knows yet whether the button will say "Track barrel" or "Where's my barrel?", and guessed wording becomes false failures. When a feature is built, write its check file from the real screen, matching its `promise`, and add `"check"` to the feature. The PR comment shows each new check next to its promise so the user can approve it.
+4. **What the user sees**: planned features with no sign they exist are **Not built yet** (a gap, never a pass, and not a failure). AsBuilt counts a planned feature as built when any check passes, it passed on an earlier run of the main code, its own page exists in the code, AsBuilt could use its buttons or fields, or you set `"built": true`. A built feature that fails is a real **Fail**. Set `built` when you finish building something; never use it to make results look better (it can only make them stricter).
+5. **Changing the plan is normal.** Move a feature with `"phase": "later"` or `"dropped"` and a `why` in the user's words, only when they agree. The PR comment lists every plan change (removed, moved, dropped, promise changed, checks removed or changed) so nothing about "done" changes quietly. Never remove a planned feature or loosen a check to make a result pass.
+
+Existing maps without phases work exactly as before. A map can mix both: features found in the code, and planned ones.
 
 ### First result fast, on the user's own app (no secrets, no test site)
 

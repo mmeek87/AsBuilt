@@ -191,8 +191,13 @@ async function run(plan, credentials, cookies = [], session = []) {
               : plan.target,
             { waitUntil: "load", timeout: 20000 },
           );
-          if (!response || response.status() >= 400)
-            throw Error("The page did not load successfully.");
+          if (!response) throw Error("The page did not load successfully.");
+          if (response.status() >= 400)
+            throw Error(
+              [404, 410].includes(response.status())
+                ? `The page returned HTTP ${response.status()} (not found), so nothing could be checked. If this page hasn't been built yet, that's expected.`
+                : `The page returned HTTP ${response.status()}, so nothing could be checked.`,
+            );
           if (c.kind === "manual") {
             if (plan.network === "browser") {
               try {
@@ -232,7 +237,8 @@ async function run(plan, credentials, cookies = [], session = []) {
             status: "not_verified",
             observed:
               error.message?.includes("policy") ||
-              error.message?.includes("permitted")
+              error.message?.includes("permitted") ||
+              error.message?.startsWith("The page returned HTTP")
                 ? error.message
                 : "An action or navigation could not complete safely. Subsequent actions were not attempted.",
           };

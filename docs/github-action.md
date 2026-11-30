@@ -36,6 +36,28 @@ AsBuilt runs as a GitHub Action. After every preview deployment of a pull reques
 
 The map is optional. Without it, AsBuilt still runs every check file; it just can't show coverage.
 
+## Planned features (start with AsBuilt)
+
+Starting something new, or planning a phase? Write down what you're asking for *before* it's built, so the gap between what you asked for and what got built stays visible. You don't need a PRD: ask your assistant to start the app with AsBuilt, and it asks who uses it, what they must be able to do, and what must never happen.
+
+Planned features have a `phase` (`now`, `later` or `dropped`) and a `promise` in your words:
+
+```json
+{ "id": "track", "name": "Track my barrel", "who": "Families", "where": "/track", "phase": "now", "promise": "Families see where their barrel is and when it should arrive." }
+```
+
+Each run then reports your plan: _"Your plan: 8 of 12 features planned for now are proven. 1 failing · 3 not built yet."_ The status report shows the same.
+
+- **Not built yet** is a gap, never a pass, and not a failure. It doesn't fail the check.
+- **When does a planned feature count as built?** When there's any evidence it exists: one of its checks passes, it passed on an earlier run of your main code, its own page exists in your code (not a page other features share), AsBuilt could use its buttons or fields, or your assistant marked it `"built": true`. A built feature that fails is a real **Fail**. When in doubt, AsBuilt treats it as broken, so this can make results stricter, never greener. A check whose page doesn't exist at all (HTTP 404), with no other evidence, is Not built yet.
+- **Exact checks come after building.** Your assistant writes each check from the real screen once the feature exists, matching its promise. The pull request comment shows the new check next to the promise, so you can see it checks what you were promised.
+- **Plan changes are listed.** When a pull request removes a planned feature, moves one to later, drops it, changes a promise, or removes or changes a check, the comment says so in plain words, so what "done" means never changes quietly.
+- **Before there's anything to open**, `url: plan` reports on the plan alone.
+
+AsBuilt remembers what worked on earlier runs of your main code (never a pull request branch), saved with each run as **asbuilt-history** for 30 days. It needs `actions: read` in the workflow's permissions (the examples include it); without it, AsBuilt still runs and says what it couldn't use. The same memory adds "newly proven" and "newly broken" to the comment and the status report.
+
+Measured: in the plan evaluation (`pnpm eval:plan`), 45 planned features across 9 builds, including broken features on shared pages, renamed headings and features removed after working: 0 broken features shown as Not built yet, 0 false passes. See [EVALS.md](../EVALS.md#plan-evaluation).
+
 ## Test actions (test sites only)
 
 AsBuilt refuses steps that could change real data, such as adding to a cart, checking out or marking an order ready. On a test site you can allow specific steps:
@@ -128,13 +150,14 @@ The logo must be a .png, .jpg, .webp or .svg file in the repository, under 300 K
 
 | Input              | Default              | Purpose                                                            |
 | ------------------ | -------------------- | ------------------------------------------------------------------ |
-| `url`              | (required)           | The https preview address, or `sample` for the built-in demo page. |
+| `url`              | (required)           | The https preview address, `sample` for the built-in demo page, or `plan` to report on planned features before there's anything to open. |
 | `plan`             | `.asbuilt`           | Folder of reviewed check files, or a single file.                  |
 | `comment`          | `true`               | Post one PR comment and update it on each run.                     |
 | `fail-on-mismatch` | `true`               | Fail the check when a mismatch is observed.                        |
 | `timeout-minutes`  | about 2 per check file, at least 10 | Stop and report "interrupted" (never "passed").                    |
 | `status-report`    | `true`               | Save a status report with each run (see Status report).            |
 | `label`            | (empty)              | Only for more than one AsBuilt step in a workflow (see below).     |
+| `site`             | worked out for you   | `test`, `preview` or `live`, shown on the comment and report.      |
 
 Outputs: `status`, `passed`, `failed`, `not-verified`, `results-dir`, `status-report`.
 
