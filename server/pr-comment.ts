@@ -93,7 +93,9 @@ export function commentBody(
     LIMITS_LINE,
     "",
     ...(options.statusReport ? [options.statusReport, ""] : []),
-    options.evidenceUrl
+    !r.results.length && options.plan
+      ? `Report ID: ${r.id}.`
+      : options.evidenceUrl
       ? `Report ID: ${r.id}. [Desktop and mobile screenshots](${options.evidenceUrl}) are attached to the workflow run (visible to people with repository access).`
       : `Report ID: ${r.id}. Screenshots are stored locally and are not uploaded to GitHub.`,
   ].join("\n");
