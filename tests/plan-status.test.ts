@@ -193,7 +193,13 @@ test("plan and check edits in a pull request are listed, so done can't be quietl
   assert.ok(kinds.includes("dropped:Refunds"));
   assert.ok(kinds.includes("promise_changed:Track"));
   assert.ok(kinds.includes("check_removed:pay"));
-  assert.deepEqual(changes.find((c) => c.kind === "check_changed"), { kind: "check_changed", name: "Track", removed: 1, changed: 1 });
+  assert.deepEqual(changes.find((c) => c.kind === "check_changed"), {
+    kind: "check_changed",
+    name: "Track",
+    removed: 1,
+    changed: 1,
+    details: [{ before: "text “In transit”", after: "text “Transit”" }],
+  });
   assert.deepEqual(changes.find((c) => c.kind === "check_added"), {
     kind: "check_added",
     name: "Pickup code",
@@ -203,7 +209,7 @@ test("plan and check edits in a pull request are listed, so done can't be quietl
   const lines = planLines({ items: [], changes }).join("\n");
   assert.match(lines, /Removed from the plan: `Chat`/);
   assert.match(lines, /Moved to later: `Quotes` \(`After launch`\)/);
-  assert.match(lines, /Check changed: `Track` \(1 removed, 1 changed\)/);
+  assert.match(lines, /Check changed: `Track` \(1 removed, 1 changed\)\n  Looked for `text “In transit”`, now looks for `text “Transit”`/);
   assert.match(lines, /Promised: `Families see a code to collect their barrel`\n  The check looks for: `A pickup code is shown`/);
 });
 
@@ -300,4 +306,13 @@ test("a page exists only if the feature's own page is in the code", () => {
   assert.ok(!pageExists("/orders", ["/orders/[id]"]));
   assert.ok(!pageExists("/", ["/"]));
   assert.ok(!pageExists("/track", ["/tracking"]));
+});
+
+test("a gutted check shows what it used to look for", () => {
+  const checks = (value: string) => ({
+    priv: { criteria: [{ id: "n", kind: "text", value, match: "contains", occurrence: "none" }] },
+  });
+  const changes = planChanges({ checks: checks("In transit") }, { checks: checks("EB-") }, [{ name: "priv", status: "modified" }]);
+  const text = planLines({ items: [], changes }).join("\n");
+  assert.match(text, /Looked for `no text “In transit”`, now looks for `no text “EB-”`/);
 });

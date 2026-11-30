@@ -229,7 +229,14 @@ export function parseHistory(raw: unknown): History | undefined {
 
 export type PlanChange =
   | { kind: "removed" | "moved_later" | "dropped" | "back_to_now" | "promise_changed" | "check_removed"; name: string; why?: string }
-  | { kind: "check_changed"; name: string; removed: number; changed: number }
+  | {
+      kind: "check_changed";
+      name: string;
+      removed: number;
+      changed: number;
+      /** What changed checks looked for before, and now (up to 3). */
+      details?: { before: string; after: string }[];
+    }
   | { kind: "check_added"; name: string; promise?: string; expected: string[] };
 
 type Snapshot = { map?: FeatureMap; checks: Record<string, any> };
@@ -262,9 +269,16 @@ export function planChanges(
     new Map<string, string>(
       (Array.isArray(plan?.criteria) ? plan.criteria : []).map((c: any) => [
         String(c?.id),
-        JSON.stringify([c?.kind, c?.value, c?.expected, c?.match]),
+        JSON.stringify([c?.kind, c?.value, c?.expected, c?.match, c?.occurrence]),
       ]),
     );
+  // In plain words: what a check looks for, so a weakened check is visible.
+  const looksFor = (plan: any, id: string) => {
+    const c = (Array.isArray(plan?.criteria) ? plan.criteria : []).find((x: any) => String(x?.id) === id);
+    if (!c) return "";
+    const what = `${c.kind ?? "text"} “${String(c.value ?? "").slice(0, 80)}”`;
+    return c.occurrence === "none" ? `no ${what}` : c.match === "contains" ? `${what} (partial match)` : what;
+  };
   for (const c of changed) {
     if (c.status === "removed") out.push({ kind: "check_removed", name: nameFor(c.name) });
     else if (c.status === "modified") {
@@ -272,11 +286,24 @@ export function planChanges(
       const after = criteria(head.checks[c.name]);
       let removed = 0;
       let changedN = 0;
+      const details: { before: string; after: string }[] = [];
       for (const [id, v] of before) {
         if (!after.has(id)) removed++;
-        else if (after.get(id) !== v) changedN++;
+        else if (after.get(id) !== v) {
+          changedN++;
+          const b = looksFor(base.checks[c.name], id);
+          const a = looksFor(head.checks[c.name], id);
+          if (b !== a && details.length < 3) details.push({ before: b, after: a });
+        }
       }
-      if (removed || changedN) out.push({ kind: "check_changed", name: nameFor(c.name), removed, changed: changedN });
+      if (removed || changedN)
+        out.push({
+          kind: "check_changed",
+          name: nameFor(c.name),
+          removed,
+          changed: changedN,
+          ...(details.length ? { details } : {}),
+        });
     } else {
       const f = head.map?.features.find((x) => x.check === c.name);
       const plan = head.checks[c.name];

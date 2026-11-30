@@ -369,12 +369,17 @@ export function planChangeLines(changes: import("./plan-status.ts").PlanChange[]
       case "check_removed":
         return `- Check removed: ${inert(c.name, 80)}. It won't be checked anymore.`;
       case "check_changed":
-        return `- Check changed: ${inert(c.name, 80)} (${[
-          c.removed ? `${c.removed} removed` : "",
-          c.changed ? `${c.changed} changed` : "",
-        ]
-          .filter(Boolean)
-          .join(", ")})`;
+        return (
+          `- Check changed: ${inert(c.name, 80)} (${[
+            c.removed ? `${c.removed} removed` : "",
+            c.changed ? `${c.changed} changed` : "",
+          ]
+            .filter(Boolean)
+            .join(", ")})` +
+          (c.details ?? [])
+            .map((d) => `\n  Looked for ${inert(d.before, 120)}, now looks for ${inert(d.after, 120)}`)
+            .join("")
+        );
       default:
         return "";
     }
