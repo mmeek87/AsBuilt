@@ -57,6 +57,14 @@ export const featureMapSchema = z
               .optional(),
             why: text(160).optional(),
             confirmed: z.boolean().optional(),
+            // Planned features (start with AsBuilt, or a later phase):
+            // "now" counts toward the plan, "later" doesn't, "dropped" is
+            // kept with its reason. Features without a phase behave as before.
+            phase: z.enum(["now", "later", "dropped"]).optional(),
+            // What the user was promised, in their words, before it was built.
+            promise: text(300).optional(),
+            // The assistant says it's built. Can only make results stricter.
+            built: z.literal(true).optional(),
           })
           .strict(),
       )
@@ -97,7 +105,9 @@ export function coverage(
   ran: Set<string>,
   url?: string,
 ): Coverage {
+  // Planned features are reported by the plan, not as coverage gaps.
   const unchecked = map.features
+    .filter((f) => !f.phase)
     .filter((f) => !f.check || !ran.has(f.check))
     .map((f) => ({
       name: f.name,
@@ -105,8 +115,8 @@ export function coverage(
       confirmed: f.confirmed,
     }));
   return {
-    total: map.features.length,
-    checked: map.features.length - unchecked.length,
+    total: map.features.filter((f) => !f.phase).length,
+    checked: map.features.filter((f) => !f.phase).length - unchecked.length,
     unchecked,
     unconfirmed: map.features.filter((f) => f.confirmed === false).length,
     url,

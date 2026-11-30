@@ -1,0 +1,8 @@
+{
+  "app": "Plan-only self-test",
+  "features": [
+    { "id": "track", "name": "Track my barrel", "who": "Families", "where": "/track", "phase": "now", "promise": "Families see where their barrel is and when it should arrive." },
+    { "id": "pickup", "name": "Show a pickup code", "who": "Families", "phase": "now", "promise": "Families see a code to collect their barrel." },
+    { "id": "chat", "name": "Message the store", "who": "Families", "phase": "later", "promise": "Families can ask the store a question." }
+  ]
+}

@@ -5,14 +5,13 @@
 //
 //   pnpm eval            one pass over every scenario
 //   pnpm eval --repeat 3 reproducibility: verdicts must be identical each time
-import { spawn } from "node:child_process";
-import { createInterface } from "node:readline";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { planSchema, validateExecution } from "../server/schema.ts";
 import { scenarios, type Scenario, type Expect } from "./scenarios.ts";
+import { execute, type Observed } from "./browser.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const rawPlan = readFileSync(
@@ -23,89 +22,6 @@ const plan = planSchema.parse(JSON.parse(rawPlan));
 validateExecution(plan);
 const planHash = createHash("sha256").update(rawPlan).digest("hex");
 const ids = plan.criteria.map((c) => c.id);
-const origin = "https://requirements.asbuilt.invalid";
-
-type Observed = {
-  viewport: string;
-  id: string;
-  status: string;
-  observed: string;
-  screenshot: boolean;
-};
-
-async function execute(scenario: Scenario) {
-  const attempts = new Map<string, number>();
-  const child = spawn(
-    process.execPath,
-    [join(root, "server/browser-worker.mjs")],
-    {
-      stdio: ["pipe", "pipe", "pipe"],
-      env: {
-        PATH: process.env.PATH,
-        HOME: process.env.HOME,
-        TMPDIR: process.env.TMPDIR,
-        ...(process.env.PLAYWRIGHT_BROWSERS_PATH
-          ? { PLAYWRIGHT_BROWSERS_PATH: process.env.PLAYWRIGHT_BROWSERS_PATH }
-          : {}),
-      },
-    },
-  );
-  const results: Observed[] = [];
-  let done = false;
-  let stderr = "";
-  child.stderr.on("data", (b) => (stderr = (stderr + b).slice(-2000)));
-  child.stdin.on("error", () => {});
-  createInterface({ input: child.stdout }).on("line", (line) => {
-    const m = JSON.parse(line);
-    if (m.type === "fetch") {
-      const url = new URL(m.url);
-      const allowed =
-        m.method === "GET" &&
-        url.origin === origin &&
-        ["/", "/store", "/product"].includes(url.pathname) &&
-        !url.search;
-      let page;
-      if (allowed) {
-        const n = (attempts.get(url.pathname) ?? 0) + 1;
-        attempts.set(url.pathname, n);
-        page = scenario.page(url.pathname, n);
-      }
-      child.stdin.write(
-        JSON.stringify({
-          type: "resource",
-          id: m.id,
-          allowed,
-          ...(page
-            ? {
-                status: page.status,
-                headers: { "content-type": "text/html; charset=utf-8" },
-                body: Buffer.from(page.body).toString("base64"),
-              }
-            : {}),
-        }) + "\n",
-      );
-    }
-    if (m.type === "result")
-      results.push({
-        viewport: m.viewport,
-        id: ids[m.index],
-        status: m.status,
-        observed: m.observed,
-        screenshot: Boolean(m.screenshot),
-      });
-    if (m.type === "done") done = true;
-  });
-  const started = Date.now();
-  const exit = new Promise<number | null>((res, rej) => {
-    child.once("error", rej);
-    child.once("close", res);
-  });
-  const timer = setTimeout(() => child.kill("SIGKILL"), 90000);
-  child.stdin.write(JSON.stringify({ type: "start", plan }) + "\n");
-  const code = await exit;
-  clearTimeout(timer);
-  return { results, done, code, stderr, ms: Date.now() - started };
-}
 
 function score(scenario: Scenario, results: Observed[]) {
   const rows: {
@@ -173,7 +89,7 @@ const summary: any[] = [];
 const verdictsByScenario = new Map<string, string[]>();
 for (let r = 1; r <= repeat; r++)
   for (const scenario of scenarios) {
-    const run = await execute(scenario);
+    const run = await execute(scenario, plan);
     const rows = score(scenario, run.results);
     const signature = JSON.stringify(rows.map((x) => x.actual));
     verdictsByScenario.set(scenario.id, [

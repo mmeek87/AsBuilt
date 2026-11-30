@@ -134,6 +134,7 @@ export async function runJourney(
     // Values read with "remember", for this viewport's run only.
     const memory = new Map();
     let initialError = false;
+    let initialStatus = 0;
     let signInError = "";
     if (plan.signIn && plan.target !== "sample") {
       const origin = new URL(plan.target).origin;
@@ -176,6 +177,7 @@ export async function runJourney(
           : plan.target,
         { waitUntil: "load", timeout: 25000 },
       );
+      initialStatus = response?.status() ?? 0;
       initialError = !response || response.status() >= 400;
     } catch {
       initialError = true;
@@ -197,7 +199,12 @@ export async function runJourney(
         else if (initialError)
           observation = {
             status: "not_verified",
-            observed: "The initial journey page could not be loaded safely.",
+            observed:
+              initialStatus === 404 || initialStatus === 410
+                ? `The first page returned HTTP ${initialStatus} (not found), so nothing could be checked. If this page hasn't been built yet, that's expected.`
+                : initialStatus >= 400
+                  ? `The first page returned HTTP ${initialStatus}, so nothing could be checked.`
+                  : "The initial journey page could not be loaded safely.",
           };
         else {
           try {

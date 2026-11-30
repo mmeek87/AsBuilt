@@ -160,6 +160,34 @@ function matchers(where: string): ((path: string) => boolean)[] {
 }
 
 /**
+ * Whether a page a feature names ("where") exists in the code. Exact pages
+ * only, or anything under a path written as "/orders/*". The home page never
+ * counts: many features share it, so its existence proves nothing about one.
+ */
+export function pageExists(where: string, routes: string[]) {
+  const found = routes.map(normalize);
+  return where
+    .split(/,\s*/)
+    .map((w) => w.trim())
+    .filter((w) => w.startsWith("/"))
+    .some((w) => {
+      const wildcard = /\/\*$/.test(w);
+      const base = normalize(w.replace(/\/\*$/, ""));
+      if (base === "/") return false;
+      return found.some((r) => r === base || (wildcard && r.startsWith(base + "/")));
+    });
+}
+
+/** The normalized pages a "where" names, for telling which pages are shared. */
+export function wherePaths(where?: string) {
+  return (where ?? "")
+    .split(/,\s*/)
+    .map((w) => w.trim())
+    .filter((w) => w.startsWith("/"))
+    .map((w) => normalize(w.replace(/\/\*$/, "")));
+}
+
+/**
  * Pages in the code that no feature in the map mentions (by "where") and the
  * user hasn't set aside as not a feature (by "notFeatures").
  */

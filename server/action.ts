@@ -13,12 +13,13 @@ import {
   writeFileSync,
 } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Report } from "./schema.ts";
 import {
   coverageLines,
   heading,
+  planLines,
   setupLines,
   checklistLines,
   fixPrompt as fixPromptFor,
@@ -39,12 +40,24 @@ import { helpLink, HELP_URL } from "./help.ts";
 import { routeFor, scanRoutes, unmappedRoutes } from "./route-scan.ts";
 import { REPORT_FILE, REPORT_PDF } from "./status-report.ts";
 import {
+  classifyPlan,
+  currentStates,
+  nextHistory,
+  parseHistory,
+  planChanges,
+  sinceLast,
+  type History,
+  type PlanChange,
+} from "./plan-status.ts";
+import type { PlanView } from "./pr-comment.ts";
+import {
   coverage,
   featureMapSchema,
   FEATURE_MAP_FILE,
   SETTINGS_FILE,
   settingsSchema,
   type Coverage,
+  type FeatureMap,
   type Settings,
 } from "./feature-map.ts";
 
@@ -89,6 +102,8 @@ const annotate = (level: "error" | "warning" | "notice", text: string) =>
 /** The preview URL must come from the workflow (trusted), never from the plan file. */
 export function previewOrigin(url: string) {
   if (url === "sample") return "sample";
+  // Before there's an app to open: report on the plan only.
+  if (url === "plan") return "plan";
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -108,9 +123,22 @@ export function previewOrigin(url: string) {
  */
 export function startAt(url: string, start: unknown) {
   if (start === undefined) return url;
+  // "track.html" or "orders/new": relative to the preview address, for
+  // previews that live under a path (GitHub Pages, /pr-7/ and similar).
+  if (
+    typeof start === "string" &&
+    /^[A-Za-z0-9_][^\s\\:?#]{0,300}$/.test(start) &&
+    !start.split("/").includes("..") &&
+    !/%2e/i.test(start)
+  ) {
+    const base = new URL(url);
+    const resolved = new URL(start, base.href.endsWith("/") ? base.href : `${base.href}/`);
+    if (resolved.origin !== base.origin) throw Error(`"start" must stay on the preview.`);
+    return resolved.href;
+  }
   if (typeof start !== "string" || !/^\/(?!\/)[^\s\\]{0,300}$/.test(start))
     throw Error(
-      `"start" must be a page path on the preview, like "/buyer/orders".`,
+      `"start" must be a page path on the preview, like "/buyer/orders" (or "track.html", relative to the preview address).`,
     );
   const base = new URL(url);
   const resolved = new URL(start, base.origin);
@@ -233,6 +261,8 @@ export function stepSummary(
   cover?: Coverage,
   setup: SetupNeed[] = [],
   checklist: ChecklistItem[] = [],
+  plan?: PlanView,
+  site?: string,
 ) {
   const count = (s: string) =>
     report.results.filter((r) => r.status === s).length;
@@ -241,7 +271,9 @@ export function stepSummary(
   return [
     heading(runLabel()),
     "",
-    `**${count("pass")} passed · ${count("fail")} failed · ${count("not_verified")} not verified** on desktop and mobile. Run status: ${broken.length ? "some plans couldn't run" : report.status}.`,
+    !report.results.length && plan
+      ? "**Nothing was checked in a browser this time.** Your plan is below."
+      : `**${count("pass")} passed · ${count("fail")} failed · ${count("not_verified")} not verified** on desktop and mobile. Run status: ${broken.length ? "some plans couldn't run" : report.status}.`,
     ...(broken.length
       ? [
           "",
@@ -251,10 +283,11 @@ export function stepSummary(
       : []),
     ...(setup.length ? ["", ...setupLines(setup)] : []),
     "",
-    `Target: ${report.plan.target === "sample" ? "bundled sample" : report.plan.target}${report.plan.source ? ` · Commit ${report.plan.source.sha.slice(0, 7)}` : ""}`,
+    report.plan.target === "plan"
+      ? `${site ?? "The plan only"}${report.plan.source ? ` · Commit ${report.plan.source.sha.slice(0, 7)}` : ""}`
+      : `Target: ${site ? `${site} · ` : ""}${report.plan.target === "sample" ? "bundled sample" : report.plan.target}${report.plan.source ? ` · Commit ${report.plan.source.sha.slice(0, 7)}` : ""}`,
     "",
-    "| Result | Viewport | Expected | What AsBuilt saw |",
-    "| --- | --- | --- | --- |",
+    ...(report.results.length ? ["| Result | Viewport | Expected | What AsBuilt saw |", "| --- | --- | --- | --- |"] : []),
     ...report.results.map(
       (r) =>
         `| ${label[r.status]} | ${r.viewport} | ${cell(r.criterion.expected)} | ${cell(r.observed)}${r.status === "not_verified" ? ` [What this means](${helpLink(r.observed)})` : ""} |`,
@@ -270,11 +303,14 @@ export function stepSummary(
           "",
         ]
       : []),
-    ...(cover ? [...coverageLines(cover).slice(1), ""] : []),
+    ...(plan && planLines(plan).length ? [...planLines(plan).slice(1), ""] : []),
+    ...(cover && coverageLines(cover).length ? [...coverageLines(cover).slice(1), ""] : []),
     ...(checklistLines(checklist).length
       ? [...checklistLines(checklist).slice(1), ""]
       : []),
-    evidenceUrl
+    !report.results.length && plan
+      ? ""
+      : evidenceUrl
       ? `Desktop and mobile screenshots for each feature are in the **${artifactName("asbuilt-evidence")}** artifact (\`screenshots/<feature>/\`) on [this workflow run](${evidenceUrl}).`
       : "Screenshots are in the results folder under screenshots/<feature>/.",
     "",
@@ -290,6 +326,8 @@ export async function postComment(
   setup: SetupNeed[] = [],
   checklist: ChecklistItem[] = [],
   statusReport?: string,
+  plan?: PlanView,
+  site?: string,
 ) {
   const pr = report.plan.source?.pr;
   if (!pr || input("comment", "true") !== "true" || report.mode === "sample")
@@ -306,6 +344,8 @@ export async function postComment(
       setup,
       checklist,
       statusReport,
+      plan,
+      site,
     }),
   );
 }
@@ -330,6 +370,9 @@ export async function writeStatusReport(args: {
   runUrl?: string;
   unmappedPages: number;
   url?: string;
+  plan?: PlanView;
+  site?: string;
+  deferred?: Set<string>;
 }) {
   try {
     const { statusModel, renderStatusReport, embeddedFonts, readLogo } =
@@ -347,6 +390,9 @@ export async function writeStatusReport(args: {
       repository: env.GITHUB_REPOSITORY,
       unmappedPages: args.unmappedPages,
       url: args.url,
+      plan: args.plan,
+      site: args.site,
+      deferred: args.deferred,
     });
     const logo = readLogo(
       args.settings.report?.logo,
@@ -572,6 +618,256 @@ export async function stalePages(
   }
 }
 
+/**
+ * The history the "Load AsBuilt history" step downloaded from the latest run
+ * on the main code, if any. Without it, "worked before" can't be used as
+ * evidence, and the run says why.
+ */
+export function loadHistory(dir = env.ASBUILT_HISTORY_DIR): {
+  history?: History;
+  note?: string;
+} {
+  if (!dir) return {};
+  if (existsSync(join(dir, "no-access")))
+    return {
+      note: "AsBuilt couldn't read earlier runs, so “worked before” wasn't used as evidence. Add `actions: read` to this workflow's permissions to turn it on.",
+    };
+  const file = join(dir, "history.json");
+  if (!existsSync(file)) return {};
+  try {
+    return { history: parseHistory(JSON.parse(readFileSync(file, "utf8"))) };
+  } catch {
+    return {};
+  }
+}
+
+/** Whether this commit is on the repository's main branch (not a PR branch). */
+async function onDefaultBranch(sha?: string) {
+  if (!sha || !env.GITHUB_REPOSITORY) return false;
+  try {
+    const repo = (await github(`/repos/${env.GITHUB_REPOSITORY}`)) as any;
+    const cmp = (await github(
+      `/repos/${env.GITHUB_REPOSITORY}/compare/${encodeURIComponent(repo.default_branch)}...${sha}`,
+    )) as any;
+    return cmp.status === "identical" || cmp.status === "behind";
+  } catch {
+    return false;
+  }
+}
+
+/** Which site was checked, in plain words, so staging is never mistaken for live. */
+export function siteLabel(
+  explicit: string,
+  production: string | undefined,
+  event: any,
+  raws: any[],
+  settings: Settings,
+) {
+  const v = explicit.trim().toLowerCase();
+  if (v === "test") return "Test site";
+  if (v === "live") return "Live site";
+  if (v === "preview") return "Preview";
+  if (production) return "Live site";
+  const name = String(event?.deployment_status?.environment ?? event?.deployment?.environment ?? "");
+  if (/preview/i.test(name)) return "Preview";
+  if (raws.some((r) => r?.environment === "test") || settings.testSite) return "Test site";
+  return undefined;
+}
+
+const decode = (content: string) => Buffer.from(content, "base64").toString("utf8");
+
+/**
+ * What a pull request changes in the plan and the checks, compared with the
+ * base branch. Best effort: if GitHub can't be asked, nothing is listed.
+ */
+export async function prPlanChanges(
+  pr: number,
+  folder: string,
+  headMap: FeatureMap | undefined,
+  baseSha?: string,
+): Promise<PlanChange[]> {
+  const repo = env.GITHUB_REPOSITORY;
+  if (!repo) return [];
+  try {
+    const rel = relative(env.GITHUB_WORKSPACE || process.cwd(), folder)
+      .split(sep)
+      .join("/")
+      .replace(/^\.\//, "");
+    const files = (await github(`/repos/${repo}/pulls/${pr}/files?per_page=100`)) as {
+      filename: string;
+      status: string;
+      previous_filename?: string;
+    }[];
+    const isCheck = (f: string) =>
+      dirname(f) === rel &&
+      f.endsWith(".json") &&
+      ![FEATURE_MAP_FILE, SETTINGS_FILE].includes(basename(f));
+    const changed: { name: string; status: "added" | "modified" | "removed" }[] = [];
+    let mapTouched = false;
+    for (const f of files) {
+      if (f.filename === `${rel}/${FEATURE_MAP_FILE}`) mapTouched = true;
+      if (f.status === "renamed" && f.previous_filename && isCheck(f.previous_filename))
+        changed.push({ name: featureName(f.previous_filename), status: "removed" });
+      if (!isCheck(f.filename)) continue;
+      const status =
+        f.status === "removed" ? "removed" : f.status === "added" || f.status === "renamed" ? "added" : "modified";
+      changed.push({ name: featureName(f.filename), status });
+    }
+    if (!changed.length && !mapTouched) return [];
+    const base =
+      baseSha ?? ((await github(`/repos/${repo}/pulls/${pr}`)) as any).base.sha;
+    const fetchJson = async (path: string) => {
+      try {
+        const r = (await github(
+          `/repos/${repo}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${base}`,
+        )) as any;
+        return JSON.parse(decode(r.content));
+      } catch {
+        return undefined;
+      }
+    };
+    const baseMapRaw = await fetchJson(`${rel}/${FEATURE_MAP_FILE}`);
+    const baseMap = featureMapSchema.safeParse(baseMapRaw);
+    const baseChecks: Record<string, any> = {};
+    const headChecks: Record<string, any> = {};
+    for (const c of changed) {
+      if (c.status !== "added") baseChecks[c.name] = await fetchJson(`${rel}/${c.name}.json`);
+      if (c.status !== "removed")
+        try {
+          headChecks[c.name] = JSON.parse(readFileSync(join(folder, `${c.name}.json`), "utf8"));
+        } catch {}
+    }
+    return planChanges(
+      { map: baseMap.success ? baseMap.data : undefined, checks: baseChecks },
+      { map: headMap, checks: headChecks },
+      changed,
+    );
+  } catch {
+    return [];
+  }
+}
+
+/** The plan, what changed since the main code's last run, and plan edits in this PR. */
+async function planView(a: {
+  map?: FeatureMap;
+  runs: { feature: string; report: Report }[];
+  items: import("./plan-status.ts").PlanItem[];
+  history?: History;
+  historyNote?: string;
+  source?: { pr?: number | string; sha?: string };
+  folder: string;
+  event?: any;
+}): Promise<PlanView | undefined> {
+  const states = currentStates(a.map, a.runs, a.items);
+  const names = new Map((a.map?.features ?? []).map((f) => [f.id, f.name]));
+  const since = sinceLast(a.history, states, names);
+  const pr = a.source?.pr ? Number(a.source.pr) : undefined;
+  const changes = pr
+    ? await prPlanChanges(pr, a.folder, a.map, a.event?.pull_request?.base?.sha)
+    : [];
+  if (!a.items.length && !changes.length && !since.newlyProven.length && !since.newlyBroken.length)
+    return undefined;
+  return {
+    items: a.items,
+    changes,
+    since,
+    historyNote: a.items.length ? a.historyNote : undefined,
+  };
+}
+
+/**
+ * On the main code only (never a pull request branch), remember which
+ * features worked, so a later failure counts as broken, not "not built yet".
+ * The next step saves it with the run.
+ */
+async function saveHistory(
+  map: FeatureMap | undefined,
+  runs: { feature: string; report: Report }[],
+  items: import("./plan-status.ts").PlanItem[],
+  prev: History | undefined,
+  source?: { pr?: number | string; sha?: string },
+) {
+  try {
+    if (!runs.length || source?.pr || !(await onDefaultBranch(source?.sha))) return;
+    const states = currentStates(map, runs, items);
+    const h = nextHistory(prev, states, new Date().toISOString(), source?.sha);
+    const dir = join(env.RUNNER_TEMP || ".", artifactName("asbuilt-history-out"));
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "history.json"), JSON.stringify(h, null, 2));
+    output("history-dir", dir);
+  } catch {}
+}
+
+/**
+ * Before there's anything to open in a browser (or before any checks are
+ * written): report on the plan alone, so the habit starts on day one.
+ */
+async function planOnly(map: FeatureMap, folder: string, url: string, results: string) {
+  const source = await eventSource();
+  const settings = readSettings(folder);
+  let routes: string[] = [];
+  try {
+    routes = scanRoutes(env.GITHUB_WORKSPACE || process.cwd());
+  } catch {}
+  const { history, note } = loadHistory();
+  const { items } = classifyPlan(map, [], { routes, history });
+  const event =
+    env.GITHUB_EVENT_PATH && existsSync(env.GITHUB_EVENT_PATH)
+      ? JSON.parse(readFileSync(env.GITHUB_EVENT_PATH, "utf8"))
+      : undefined;
+  const plan = await planView({ map, runs: [], items, history, historyNote: note, source, folder, event });
+  const now = new Date().toISOString();
+  const report = {
+    id: `plan-${Date.now()}`,
+    status: "complete",
+    createdAt: now,
+    finishedAt: now,
+    mode: "preview",
+    plan: {
+      intent: "The plan only",
+      target: url === "plan" || !url ? "plan" : url,
+      criteria: [],
+      ...(source ? { source } : {}),
+    },
+    results: [],
+    blockedRequests: 0,
+    limitations: [],
+  } as unknown as Report;
+  writeFileSync(join(results, "report.json"), JSON.stringify(report, null, 2));
+  const runUrl = env.GITHUB_RUN_ID
+    ? `${env.GITHUB_SERVER_URL || "https://github.com"}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`
+    : undefined;
+  const site = "The plan only (no checks ran in a browser)";
+  const made =
+    input("status-report", "true") === "true"
+      ? await writeStatusReport({
+          runs: [],
+          broken: [],
+          setup: [],
+          map,
+          settings,
+          results,
+          runUrl,
+          unmappedPages: 0,
+          url: url === "plan" ? "" : url,
+          plan,
+          site,
+          deferred: new Set(),
+        })
+      : undefined;
+  output("status-report", made ? join(results, REPORT_FILE) : "");
+  summary(
+    stepSummary(report, runUrl, [], undefined, [], [], plan, site) +
+      (made ? `\n\n${statusReportLine(runUrl, made.pdf)}` : ""),
+  );
+  await postComment(report, runUrl, [], undefined, [], [], made ? statusReportLine(runUrl, made.pdf) : undefined, plan, site);
+  output("status", "plan-only");
+  output("passed", "0");
+  output("failed", "0");
+  output("not-verified", "0");
+  output("mismatch", "false");
+}
+
 async function main() {
   const url = input("url");
   // Checked first: the upload steps use this name even if the run fails.
@@ -591,6 +887,16 @@ async function main() {
 
   const planInput = input("plan", ".asbuilt");
   const files = listPlans(resolve(planInput));
+  const early = readFeatureMap(resolve(planInput));
+  const hasPlan = !!early?.map?.features.some((f) => f.phase);
+  if (hasPlan && (origin === "plan" || !files.length)) {
+    await planOnly(early!.map!, resolve(planInput), url, results);
+    return;
+  }
+  if (origin === "plan")
+    throw Error(
+      `"url: plan" reports on planned features, but the feature map has none. Give features a "phase" ("now" or "later"), or point "url" at your preview.`,
+    );
   if (!files.length && existsSync(join(resolve(planInput), FEATURE_MAP_FILE)))
     throw Error(
       `Your feature map is in place, but there are no check files yet. Ask your assistant: "Draft AsBuilt checks for the features that matter most," review them, and commit them as .asbuilt/<feature>.json.`,
@@ -630,7 +936,7 @@ async function main() {
         ? [settings.testSite.siteMarker]
         : [],
   );
-  const site =
+  const siteState =
     origin === "sample"
       ? { markerMissing: [] as string[] }
       : await siteCheck(
@@ -647,11 +953,11 @@ async function main() {
     env,
     raws: parsed.map((p) => p.raw),
     settingsMarker: settings.testSite?.siteMarker,
-    markerMissing: site.markerMissing,
+    markerMissing: siteState.markerMissing,
     production,
     links,
   });
-  for (const m of site.markerMissing)
+  for (const m of siteState.markerMissing)
     annotate(
       "warning",
       `The test-site marker "${m}" isn't in the page's HTML. If your site adds it with JavaScript that's fine; otherwise AsBuilt will stop before every cart or checkout step.`,
@@ -673,8 +979,8 @@ async function main() {
       } catch {
         throw Error("isn't valid JSON.");
       }
-      const needs = site.protected
-        ? [{ ...site.protected, feature }]
+      const needs = siteState.protected
+        ? [{ ...siteState.protected, feature }]
         : setupNeeds(feature, raw, env, links);
       const plan0 = applySettings(raw, settings) as any;
       if (production && plan0?.testActions && !needs.length)
@@ -731,12 +1037,45 @@ async function main() {
     }
     throw Error(`No plan could run. ${broken.join(" ")}`);
   }
-  const report = combine(runs);
-  writeFileSync(join(results, "report.json"), JSON.stringify(report, null, 2));
-
   const mapRead = readFeatureMap(resolve(planInput));
   if (mapRead?.error)
     annotate("warning", `Feature map skipped: ${mapRead.error}`);
+  const workspace = env.GITHUB_WORKSPACE || process.cwd();
+  let routes: string[] = [];
+  try {
+    routes = scanRoutes(workspace);
+  } catch {}
+  const { history, note: historyNote } = loadHistory();
+  const { items: planItems, deferred } = classifyPlan(mapRead?.map, runs, {
+    routes,
+    history,
+  });
+  // Failing checks of features that aren't built yet are a gap in the plan,
+  // not a failure; they're kept out of the failure count (never passed).
+  const checkedRuns = runs.filter((r) => !deferred.has(r.feature));
+  const report = checkedRuns.length
+    ? combine(checkedRuns)
+    : { ...combine(runs), status: "complete" as const, error: undefined, results: [] };
+  // Show the address the workflow checked, not the first check's start page.
+  if (origin !== "sample" && url) report.plan = { ...report.plan, target: url };
+  writeFileSync(join(results, "report.json"), JSON.stringify(report, null, 2));
+  const plan = await planView({
+    map: mapRead?.map,
+    runs,
+    items: planItems,
+    history,
+    historyNote,
+    source,
+    folder: resolve(planInput),
+    event,
+  });
+  const site = siteLabel(
+    input("site"),
+    production,
+    event,
+    parsed.map((p) => p.raw),
+    settings,
+  );
   const sha = typeof source?.sha === "string" ? source.sha : undefined;
   const mapUrl =
     sha && env.GITHUB_REPOSITORY && /^[a-f0-9]{40}$/.test(sha)
@@ -764,14 +1103,18 @@ async function main() {
           runUrl,
           unmappedPages: cover?.unmapped?.length ?? 0,
           url,
+          plan,
+          site,
+          deferred,
         })
       : undefined;
   output("status-report", made ? join(results, REPORT_FILE) : "");
   summary(
-    stepSummary(report, runUrl, broken, cover, setup, checklist) +
+    stepSummary(report, runUrl, broken, cover, setup, checklist, plan, site) +
       (made ? `\n\n${statusReportLine(runUrl, made.pdf)}` : ""),
   );
-  await postComment(report, runUrl, broken, cover, setup, checklist, made ? statusReportLine(runUrl, made.pdf) : undefined);
+  await postComment(report, runUrl, broken, cover, setup, checklist, made ? statusReportLine(runUrl, made.pdf) : undefined, plan, site);
+  await saveHistory(mapRead?.map, runs, planItems, history, source);
 
   const count = (s: string) =>
     report.results.filter((r) => r.status === s).length;

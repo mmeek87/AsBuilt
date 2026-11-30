@@ -7,7 +7,7 @@ branding:
 
 inputs:
   url:
-    description: The https preview address to check (for example from a Vercel deployment), or "sample" for the bundled demo page.
+    description: The https preview address to check (for example from a Vercel deployment), "sample" for the bundled demo page, or "plan" to report on planned features before there's anything to open.
     required: true
   plan:
     description: A reviewed plan file, or a folder of them (one JSON file per feature, up to 60). Every PR rechecks every feature, so earlier features are protected from regressions.
@@ -51,6 +51,9 @@ inputs:
   label:
     description: 'Only when a workflow runs AsBuilt more than once (for example a "buyer" job and a "two-store" job). A short name, like "two-store" (lowercase letters, numbers and dashes), that gives this step its own downloads (asbuilt-evidence-two-store) and its own pull request comment, so the runs don''t overwrite each other. Leave empty for one AsBuilt step.'
     default: ""
+  site:
+    description: 'Which site this is, shown on the comment and report so a test site is never mistaken for the live one: "test", "preview" or "live". Usually worked out automatically.'
+    default: ""
   github-token:
     description: Used only to find the pull request and post the comment.
     default: ${{ github.token }}
@@ -88,10 +91,40 @@ runs:
         corepack enable
         pnpm install --frozen-lockfile
         pnpm exec playwright install --with-deps chromium
+    - name: Load AsBuilt history
+      id: history
+      # What the latest run on the main code proved, so a feature that worked
+      # before and fails now counts as broken. Needs `actions: read`; without
+      # it AsBuilt still runs and says what it couldn't use.
+      continue-on-error: true
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        LABEL: ${{ inputs.label }}
+        REPO: ${{ github.repository }}
+      run: |
+        suffix=""
+        if [ -n "$LABEL" ]; then
+          [[ "$LABEL" =~ ^[a-z0-9][a-z0-9-]{0,39}$ ]] || exit 0
+          suffix="-$LABEL"
+        fi
+        dir="$RUNNER_TEMP/asbuilt-history-in$suffix"
+        mkdir -p "$dir"
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+        if ! list=$(gh api "repos/$REPO/actions/artifacts?name=asbuilt-history$suffix&per_page=30" 2>/dev/null); then
+          touch "$dir/no-access"
+          exit 0
+        fi
+        id=$(printf '%s' "$list" | jq -r '[.artifacts[] | select(.expired == false)] | sort_by(.created_at) | last | .id // empty')
+        [ -n "$id" ] || exit 0
+        gh api "repos/$REPO/actions/artifacts/$id/zip" > "$dir/h.zip" && unzip -oq "$dir/h.zip" history.json -d "$dir"
+        rm -f "$dir/h.zip"
     - name: Verify
       id: verify
       shell: bash
       env:
+        ASBUILT_HISTORY_DIR: ${{ steps.history.outputs.dir }}
+        INPUT_SITE: ${{ inputs.site }}
         INPUT_URL: ${{ inputs.url }}
         INPUT_PLAN: ${{ inputs.plan }}
         INPUT_COMMENT: ${{ inputs.comment }}
@@ -127,6 +160,15 @@ runs:
         path: |
           ${{ steps.verify.outputs.results-dir }}/status-report.html
           ${{ steps.verify.outputs.results-dir }}/status-report.pdf
+        if-no-files-found: ignore
+        retention-days: 30
+    - name: Save AsBuilt history
+      if: always() && steps.verify.outputs.history-dir != ''
+      continue-on-error: true
+      uses: actions/upload-artifact@v4
+      with:
+        name: asbuilt-history${{ steps.verify.outputs.artifact-suffix }}
+        path: ${{ steps.verify.outputs.history-dir }}/history.json
         if-no-files-found: ignore
         retention-days: 30
     - name: Note missing screenshots

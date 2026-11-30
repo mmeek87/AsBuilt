@@ -24,6 +24,7 @@ on:
 permissions:
   contents: read
   pull-requests: write # to post the summary comment
+  actions: read # to remember what worked on earlier runs of your main code
 
 jobs:
   verify:

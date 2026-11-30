@@ -37,6 +37,7 @@
         <li><a href="#not-verified">What “Not verified” means</a></li>
         <li><a href="#plan-couldnt-run">A check file couldn't run</a></li>
         <li><a href="#protected">The preview is protected (HTTP 401 or 403)</a></li>
+        <li><a href="#not-found">The page doesn't exist (HTTP 404)</a></li>
         <li><a href="#site-error">The page returned an error (HTTP 500, 502 and similar)</a></li>
         <li><a href="#sign-in-wall">The page asks for a password</a></li>
         <li><a href="#sign-in">Sign-in didn't work</a></li>
@@ -66,6 +67,11 @@
       <h2 id="protected-h">The preview is protected (HTTP 401 or 403)</h2>
       <p>The preview asked for a login before showing anything, so AsBuilt saw a lock screen instead of your site. On Vercel this is usually Deployment Protection.</p>
       <p><strong>What to do:</strong> In Vercel, open your project's <em>Settings → Deployment Protection</em> and copy the <em>Protection Bypass for Automation</em> secret. In GitHub, add it as the repository secret <code>VERCEL_AUTOMATION_BYPASS_SECRET</code>, The current workflow template already passes it (in an older workflow, uncomment the <code>vercel-bypass-secret</code> line). AsBuilt sends it only to your preview.</p>
+    </section>
+    <section class="help-item" id="not-found" aria-labelledby="not-found-h">
+      <h2 id="not-found-h">The page doesn't exist (HTTP 404)</h2>
+      <p>The address the check opens isn't on your preview. Often that's because the feature hasn't been built yet. If it's a planned feature with no sign it exists, AsBuilt shows it as “Not built yet” instead.</p>
+      <p><strong>What to do:</strong> If the feature should exist, open the preview and find where it actually lives, then ask your assistant to fix the check's start page or the app's link. If it isn't built yet, nothing needs fixing.</p>
     </section>
     <section class="help-item" id="site-error" aria-labelledby="site-error-h">
       <h2 id="site-error-h">The page returned an error (HTTP 500, 502 and similar)</h2>

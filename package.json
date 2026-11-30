@@ -1,6 +1,6 @@
 {
   "name": "asbuilt",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -18,7 +18,8 @@
     "mcp:check": "tsx scripts/check-mcp.ts",
     "mcp:check-flow": "tsx scripts/check-mcp-product-flow.ts",
     "plugin:package": "python3 scripts/package-plugin.py",
-    "plugin:test": "node --test tests/plugin-helper.test.mjs"
+    "plugin:test": "node --test tests/plugin-helper.test.mjs",
+    "eval:plan": "tsx evals/plan.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.25.0",

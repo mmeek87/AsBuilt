@@ -235,7 +235,11 @@ test("a plan can start on a page of the preview, but never anywhere else", async
     "//evil.example/x",
     "https://evil.example/",
     "/\\evil.example",
-    "buyer/orders",
+    "../x",
+    "a/../../x",
+    "%2e%2e/x",
+    "javascript:alert(1)",
+    "a b",
     42,
     "/a b",
   ])
@@ -244,6 +248,10 @@ test("a plan can start on a page of the preview, but never anywhere else", async
       /page path|stay on the preview/,
       String(bad),
     );
+  // Relative to the preview address, for previews under a path.
+  assert.equal(startAt("https://o.github.io/demo/pr-7/", "track.html"), "https://o.github.io/demo/pr-7/track.html");
+  assert.equal(startAt("https://o.github.io/demo/pr-7", "orders/new"), "https://o.github.io/demo/pr-7/orders/new");
+  assert.equal(startAt(url, "buyer/orders"), "https://shopebarrel.tech/buyer/orders");
   const plan = preparePlan(
     { intent: "x", criteria: [], start: "/buyer/orders" },
     url,

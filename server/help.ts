@@ -7,6 +7,7 @@ export const HELP_URL = "https://mmeek87.github.io/AsBuilt/help/";
 
 const topics: [RegExp, string][] = [
   [/HTTP 40[13]\b/, "protected"],
+  [/HTTP 4(04|10)\b/, "not-found"],
   [/HTTP \d{3}|HTTP unknown/, "site-error"],
   [/asks for a password/i, "sign-in-wall"],
   [/sign(ing)?[ -]in|signed-in|test account/i, "sign-in"],

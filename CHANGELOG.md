@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.6.0 (November 30, 2026)
+
+### Start with AsBuilt: what you asked for, next to what got built
+- **Planned features.** Give features in `.asbuilt/features.json` a `phase` (`now`, `later`, `dropped`) and a `promise` in your words. Each run reports the plan ("8 of 12 features planned for now are proven · 3 not built yet"), in the pull request comment, the job summary and the status report.
+- **Not built yet is decided from evidence, never from the AI's word.** A planned feature counts as built when one of its checks passes, it passed on an earlier run of the main code, its own page exists in the code, AsBuilt could use its buttons or fields, or the assistant marks it built (which can only make results stricter). A built feature that fails is a real Fail. Only with no evidence is a failing planned feature "Not built yet", which never fails the check and is never counted as a pass.
+- **Measured.** New plan evaluation (`pnpm eval:plan`): 45 planned features across 9 real browser builds, 0 false passes, 0 broken features shown as Not built yet. Its first run caught 2 broken features hiding as not built; that's what added the "buttons or fields" evidence.
+- **Plan changes are said plainly.** A pull request that removes a planned feature, moves one to later, drops it, changes its promise, or removes or changes a check gets a "Changes to your plan and checks" section. New checks appear next to the promise they're meant to check.
+- **Memory of the main code.** AsBuilt saves a small history with runs on the main branch (never a pull request branch) and reads the latest one, for "worked before" evidence and "newly proven / newly broken" in the comment and the status report. Needs `actions: read`; the example workflows include it, and without it AsBuilt says what it couldn't use.
+- **Day one:** `url: plan` reports on the plan before there's anything to open, and a map with planned features but no checks yet reports the plan instead of stopping.
+- **Which site was checked.** The comment, summary and status report say "Test site", "Preview" or "Live site", so a test site is never mistaken for the live one. Override with the new `site` input.
+- **Clearer load errors.** When a page can't load, AsBuilt now says the HTTP status ("HTTP 404 (not found)") and links to a new help entry, instead of "could not be loaded safely".
+- The skill asks three plain questions to start a new app (who uses it, what must they be able to do, what must never happen) and writes exact checks only once a feature is built. Maps without phases work exactly as before.
+
 ## 1.5.0 (November 29, 2026)
 
 ### Run AsBuilt more than once in a workflow
