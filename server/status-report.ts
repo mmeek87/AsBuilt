@@ -565,12 +565,13 @@ ${since}
 ${bar}
 <ul class="tally">${tally}</ul>
 <p class="small muted">Counted by feature. A feature passes only when every one of its checks passed on desktop and mobile. Every result comes from AsBuilt opening the product in a real browser and checking what it saw; nothing is self-reported.</p>
+${gapItems.length ? "" : fineprint.map((t) => `<p class="small muted">${esc(t)}</p>`).join("")}
 </section>
 
 ${attention.length ? `<section id="attention" aria-labelledby="attention-h"><h2 id="attention-h">Needs attention <span class="muted">${attention.length}</span></h2>${attention.map((f) => attentionCard(f, img(f))).join("\n")}</section>` : ""}
 ${notBuilt.length ? `<section id="not-built" aria-labelledby="not-built-h"><h2 id="not-built-h">Not built yet <span class="muted">${notBuilt.length}</span></h2><p class="small muted hint">Planned for now, with no sign yet that they exist. A gap in the plan: not a failure, and not a pass.</p>${promiseList(notBuilt, "Planned for now")}</section>` : ""}
 ${working.length ? `<section id="working" aria-labelledby="working-h"><h2 id="working-h">Working <span class="muted">${working.length}</span></h2><p class="small muted hint">Open a feature to see its checks and a screenshot.</p>${workingHtml}</section>` : ""}
-${gapItems.length || fineprint.length ? `<section id="gaps" aria-labelledby="gaps-h"><h2 id="gaps-h">Not checked <span class="muted">${notCovered}</span></h2><p class="small muted hint">Not proven either way: these aren't failures, and they aren't passes.</p>${gaps}${fineprint.map((t) => `<p class="small muted">${esc(t)}</p>`).join("")}</section>` : ""}
+${gapItems.length ? `<section id="gaps" aria-labelledby="gaps-h"><h2 id="gaps-h">Not checked <span class="muted">${notCovered}</span></h2><p class="small muted hint">Not proven either way: these aren't failures, and they aren't passes.</p>${gaps}${fineprint.map((t) => `<p class="small muted">${esc(t)}</p>`).join("")}</section>` : ""}
 
 ${later.length || dropped.length ? `<section id="later" aria-labelledby="later-h"><h2 id="later-h">Later and dropped <span class="muted">${later.length + dropped.length}</span></h2>${
   later.length ? `<details class="more"${opts.print ? " open" : ""}><summary>Planned for later (${later.length})</summary>${promiseList(later, "Planned for later")}</details>` : ""
