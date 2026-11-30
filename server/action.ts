@@ -1056,6 +1056,8 @@ async function main() {
   const report = checkedRuns.length
     ? combine(checkedRuns)
     : { ...combine(runs), status: "complete" as const, error: undefined, results: [] };
+  // Show the address the workflow checked, not the first check's start page.
+  if (origin !== "sample" && url) report.plan = { ...report.plan, target: url };
   writeFileSync(join(results, "report.json"), JSON.stringify(report, null, 2));
   const plan = await planView({
     map: mapRead?.map,
