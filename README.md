@@ -8,6 +8,8 @@ Your assistant (Claude, ChatGPT, Codex) reads your code and maps every feature y
 
 It never takes the AI's word that something works, and it never marks something passed without seeing it.
 
+**[Add AsBuilt to Claude](https://claude.ai/customize/plugins/id/a66202dc-8014-4451-b033-133ea042553b%40anthropic-plugin-directory?via=directory)** from Anthropic's Claude directory (Claude Code, Cowork and the Claude apps), then ask: "Set up AsBuilt on my repo."
+
 ![AsBuilt mapping a shop's features, catching a redesign that dropped the order total, then passing after the fix](site/assets/demo/asbuilt-demo.gif)
 
 _50-second demo on [a real pull request](https://github.com/mmeek87/asbuilt-demo/pull/3). Try it yourself with the [demo repository](https://github.com/mmeek87/asbuilt-demo)._
